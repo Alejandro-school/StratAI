@@ -1,8 +1,16 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, vi } from 'vitest';
 import Performance from './Performance';
+import { useAuth } from '../auth/useAuth';
+import {
+  usePerformanceOverview, usePerformancePlayer, usePerformancePlayers,
+} from '../features/performance/hooks/usePerformanceData';
+
+vi.mock('../auth/useAuth', () => ({
+  useAuth: vi.fn(),
+}));
 
 vi.mock('../components/Layout/NavigationFrame', () => ({
   default: ({ children }) => <div data-testid="navigation-frame">{children}</div>,
@@ -161,6 +169,7 @@ const renderPerformance = () => {
 
 describe('Performance', () => {
   beforeEach(() => {
+    useAuth.mockReturnValue({ user: { steam_id: '76561198000000001' } });
     globalThis.fetch = vi.fn(async (input) => {
       const url = new URL(String(input));
       if (url.pathname.endsWith('/steam/player-search')) {
@@ -180,6 +189,30 @@ describe('Performance', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it('switches overview, comparison and search to the new viewer in the same query cache', async () => {
+    const client = new QueryClient();
+    const first = '76561198000000001';
+    const second = '76561198000000002';
+    let activeViewer = first;
+    useAuth.mockImplementation(() => ({ user: { steam_id: activeViewer } }));
+    globalThis.fetch.mockImplementation(async () => {
+      const owner = activeViewer;
+      return { ok: true, json: async () => ({ owner }) };
+    });
+    const { result, rerender } = renderHook(() => [
+      usePerformanceOverview().data?.owner,
+      usePerformancePlayer('shared-player').data?.owner,
+      usePerformancePlayers().data?.owner,
+    ], {
+      wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+    });
+    await waitFor(() => expect(result.current).toEqual([first, first, first]));
+    activeViewer = second;
+    rerender();
+    expect(result.current).toEqual([undefined, undefined, undefined]);
+    await waitFor(() => expect(result.current).toEqual([second, second, second]));
   });
 
   it('renders real performance data, map filters and player comparison', async () => {

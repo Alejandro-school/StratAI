@@ -71,6 +71,7 @@ backend/data/
 # Estado local de herramientas de agentes
 .tokensave/
 .pytest_cache/
+pytest-cache-files-*/
 .ruff_cache/
 backend/go-service/.profile-run/
 
@@ -95,7 +96,6 @@ frontend/build/
  
 # Carpeta frontend adicional
 frontend/.cache/
-frontend/build/
 
 # Artefactos de Go específicos del proyecto
 backend/go-service/main.exe
@@ -105,8 +105,27 @@ backend/go-service/IA.zip
 /stratai-go-release/
 
 # Otros
-cookies.txt
 .browser-profile/
 .codebase-memory/
 .cache/
 .tmp-*.png
+
+# Capturas y artefactos regenerables de revisión local
+.playwright-cli/
+# Local historical artifacts are retained on disk, not application source.
+/output/*
+!/output/README.md
+/outputs/*
+!/outputs/README.md
+
+# Source assets required by the official landing and its regression checks.
+!frontend/public/landing-world/mirage-exploration.glb
+!frontend/public/landing-world/mirage-textured.glb
+!frontend/public/landing-world/mirage-lowpc.glb
+!frontend/public/images/Landing/CoachIA-.png
+!frontend/public/images/Landing/InteractiveMap.png
+!frontend/public/images/Landing/Challenges.png
+!frontend/public/images/Landing/ImagenReplay.png
+!frontend/public/videos/
+frontend/public/videos/*
+!frontend/public/videos/ChatIA.mp4

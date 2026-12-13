@@ -5,9 +5,9 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../../auth/useAuth';
 import ErrorBoundary from '../../../components/ErrorBoundary';
 import NavigationFrame from '../../../components/Layout/NavigationFrame';
-import TacticalInsightsPanel from '../../../components/TacticalMap/TacticalInsightsPanel';
-import TacticalIntro from '../../../components/TacticalMap/TacticalIntro';
-import { useTacticalMapState } from '../../../context/TacticalMapContext';
+import TacticalInsightsPanel from './TacticalInsightsPanel';
+import TacticalIntro from './TacticalIntro';
+import { useTacticalMapState } from '../context/TacticalMapContext';
 import { matchesQueryOptions } from '../../matches/queries/matchQueries';
 import { TACTICAL_MAPS } from '../../../utils/mapConfig';
 import { getTacticalMapBootstrap } from '../domain/tacticalMapBootstrap';
@@ -18,8 +18,8 @@ import TacticalPresencePanel from './TacticalPresencePanel';
 import TacticalToolbar from './TacticalToolbar';
 import TacticalUtilityPanel from './TacticalUtilityPanel';
 import TacticalZonePanel from './TacticalZonePanel';
-import '../../../styles/TacticalMap/tacticalExperience.css';
-import '../../../styles/TacticalMap/tacticalEditorial.css';
+import '../styles/tacticalExperience.css';
+import '../styles/tacticalEditorial.css';
 
 const INTRO_STORAGE_KEY = 'stratai:tactical-map:intro:v3';
 

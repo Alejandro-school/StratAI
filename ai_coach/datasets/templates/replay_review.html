@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<title>StratAI · Lectura de situación</title>
+<style>
+:root{--ink:#172e26;--muted:#53645b;--paper:#f3f0e7;--panel:#fffdf6;--line:#cbc6b8;--green:#164f3d;--orange:#c74322}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 system-ui,"Segoe UI",sans-serif;border-top:6px solid var(--green)}
+main{max-width:1450px;margin:auto;padding:32px clamp(16px,3vw,48px)}header{display:flex;justify-content:space-between;gap:24px;align-items:start}h1{font:700 clamp(30px,4vw,48px)/1.12 Georgia,serif;margin:5px 0 14px}h2{font-size:19px;margin:0 0 12px}h3{font-size:15px}.eyebrow{text-transform:uppercase;letter-spacing:.13em;font-size:12px;font-weight:750;color:var(--green)}.badge{padding:8px 12px;border:1px solid var(--green);white-space:nowrap;font-weight:650}.intro{max-width:850px;color:var(--muted)}.layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.75fr);gap:32px;margin-top:28px}.evidence,.response{min-width:0}.response{background:var(--panel);padding:24px;border:1px solid var(--line);align-self:start}.notice{border-left:3px solid var(--orange);padding:8px 14px;background:#eae5d9;font-size:14px;margin:20px 0}.timeline{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}.timeline button{width:42px;height:42px}input[type=range]{width:100%;accent-color:var(--green)}button{font:inherit;cursor:pointer;border:1px solid var(--green);background:var(--panel);color:var(--green);border-radius:3px;padding:10px 14px}button:hover{background:#e4e9df}button:disabled{opacity:.4;cursor:default}:focus-visible{outline:3px solid #b5512f;outline-offset:3px}.primary{background:var(--green);color:white;width:100%;margin-top:20px}.primary:hover{background:#27624c}.map{background:#172b26;border:1px solid var(--line);margin-top:14px;aspect-ratio:1;max-height:600px}.map svg{width:100%;height:100%;display:block}.map-label{paint-order:stroke;stroke:#172b26;stroke-width:4;fill:white;font:700 27px system-ui}.legend{font-size:13px;color:var(--muted);margin:12px 0 20px}.facts{border-top:1px solid var(--line);margin-top:14px}.fact{border-bottom:1px solid var(--line);padding:10px 0}.fact summary{cursor:pointer;display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}.fact-name{font-weight:650}.fact-id{font:12px ui-monospace,monospace;color:var(--muted)}.fact-status{font-size:12px;margin-left:auto}.observed{color:#164f3d}.unknown{color:#854222}.estimated,.simulated{color:#725716}dl{display:grid;grid-template-columns:minmax(100px,1fr) minmax(0,2fr);margin:8px 0;font-size:13px;gap:4px 12px}dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}label{display:block;font-weight:650;margin-top:18px}.hint{font-size:13px;color:var(--muted);margin:4px 0 7px}textarea,input[type=number],input[type=search],select{font:inherit;width:100%;padding:10px;border:1px solid #8a978e;border-radius:2px;background:white;color:var(--ink)}textarea{resize:vertical;min-height:95px}.small-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.previous{border:1px solid var(--line);padding:14px;margin:20px 0;background:#e7e9df;white-space:pre-wrap;overflow-wrap:anywhere}.status{margin-top:14px;font-weight:600}.empty{color:var(--muted);padding:16px 0}footer{border-top:1px solid var(--line);margin-top:36px;padding-top:16px;font-size:13px;color:var(--muted)}
+@media(max-width:850px){.layout{grid-template-columns:1fr;gap:24px}header{display:block}.badge{display:inline-block;margin-top:8px}.map{max-height:none}.response{padding:18px}dl{grid-template-columns:minmax(80px,1fr) minmax(0,2fr)}}
+.situation{padding:14px 18px;background:var(--panel);border:1px solid var(--line);margin:16px 0}.situation p{margin:7px 0}.feed{padding-left:20px;font-size:14px}.map-key{font-weight:700;color:var(--green)}.secondary{width:100%;margin-top:10px}.receipt{font:12px ui-monospace,monospace;overflow-wrap:anywhere}
+.map-tools,.map-legend{display:flex;gap:16px;flex-wrap:wrap;align-items:center}.map-tools{margin-top:12px}.map-tools label{display:flex;align-items:center;gap:7px;margin:0;font-size:13px;font-weight:500}.map-tools input{accent-color:var(--green);width:18px;height:18px}.map-legend{gap:8px 16px;font-size:13px;color:var(--muted);margin:12px 0}.map-legend span{display:inline-flex;align-items:center;gap:6px}.swatch{width:9px;height:9px;display:inline-block;border-radius:50%;background:var(--ink)}.swatch.own{background:#289a73}.swatch.rival{background:#c59728}.swatch.sound{background:#a86c92}.swatch.smoke{background:#9ab8cc}.swatch.fire{background:#c46a30}.source-fold{border-top:1px solid var(--line);padding:14px 0}.source-fold>summary,.context-note>summary{cursor:pointer;font-weight:600}.context-note{color:var(--muted);font-size:13px;margin-top:12px}.context-note p{max-width:72ch}.map-selection{min-height:70px;max-width:72ch;margin:12px 0 20px}.map-selection p{margin:4px 0;color:var(--muted);font-size:14px}.map-marker{cursor:pointer}.map-marker:focus-visible{outline:3px solid #fffdf6;outline-offset:4px}.map-marker:hover{filter:brightness(1.15)}.context-label{font-size:14px;color:var(--muted);margin:0}.source-fold .situation{border:0;padding:0;background:transparent}.layout{margin-top:20px}h1{margin:0 0 8px;font-size:clamp(28px,3vw,40px)}input,textarea{caret-color:var(--green)}::selection{background:#cfe1d1;color:var(--ink)}html{scrollbar-color:#889b8c var(--paper)}
+</style>
+</head>
+<body><main>
+<header><div><h1>Revisa la situación</h1><p class="context-label">StratAI · Mirage · Perspectiva T</p></div><div class="badge" id="stage"></div></header>
+<p class="intro">Explora el mapa y explica qué está ocurriendo.</p>
+<details class="context-note"><summary>Caso de desarrollo · información calculada</summary><p>La utilidad propia y los sonidos admisibles pueden conocerse sin visión directa. Los puntos conservan su fecha; no prueban atención real ni seguimiento actual. Declara si ya viste el caso o información posterior.</p></details>
+<div class="layout"><section class="evidence" aria-labelledby="evidence-title"><h2 id="evidence-title">Evidencia e historia</h2>
+<label for="sample">Muestra del registro <span id="sample-label"></span></label>
+<div class="timeline"><button id="back" type="button" aria-label="Muestra anterior">←</button><input id="sample" type="range" min="0" step="1"><button id="next" type="button" aria-label="Muestra siguiente">→</button></div>
+<div class="map-tools"><label><input id="map-labels" type="checkbox">Etiquetas</label><label><input id="map-trails" type="checkbox">Rastros anteriores</label></div>
+<div class="map" id="map"></div><div class="map-legend"><span><i class="swatch own"></i>T</span><span><i class="swatch rival"></i>Contacto</span><span><i class="swatch sound"></i>Sonido / disparo</span><span><i class="swatch smoke"></i>Humo</span><span><i class="swatch fire"></i>Fuego</span><span>C4: rombo</span></div>
+<div id="map-selection" class="map-selection" role="status" aria-live="polite"><p>Selecciona un punto para ver sus detalles.</p></div>
+<details class="source-fold"><summary>Contexto de la muestra</summary><div class="situation" aria-label="Resumen de hechos de la muestra"><h3>C4</h3><div id="objective-summary"></div><h3>Bajas</h3><div id="killfeed"></div><h3>Utilidad</h3><div id="utility-summary"></div></div></details>
+<details class="source-fold"><summary>Explorar datos y eventos</summary>
+<label for="search">Buscar hechos de esta muestra</label><input id="search" type="search" placeholder="Jugador, C4, zona, utilidad, sonido…">
+<div class="legend">Estados: observado · estimado · simulado · desconocido. Abre cada hecho para ver sus fechas, fuentes y límites. Los IDs permiten referirlo en tu lectura.</div>
+<div class="facts" id="facts"></div><h3>Acontecimientos disponibles en esta muestra</h3><div id="events"></div></details>
+</section><section class="response" aria-labelledby="response-title"><h2 id="response-title">Tu lectura original</h2>
+<div id="previous"></div><form id="review-form">
+<label for="interpretation" id="interpretation-label">¿Qué está ocurriendo?</label><p class="hint" id="interpretation-hint">Integra los antecedentes que cambian el significado de la situación.</p><textarea id="interpretation" required maxlength="16000"></textarea>
+<label for="alternatives">Otras explicaciones posibles</label><textarea id="alternatives" maxlength="16000"></textarea>
+<label for="evidence-input">Qué apoya o contradice tu lectura</label><p class="hint">Puedes describir lo que ves o consultar los datos.</p><textarea id="evidence-input" required maxlength="16000"></textarea>
+<label for="limits">Límites y qué cambiaría tu lectura</label><textarea id="limits" required maxlength="16000"></textarea>
+<div class="small-grid"><div><label for="exposure">Exposición previa</label><select id="exposure" required><option value="unknown">No puedo precisarla</option value="previously_exposed">Ya vi el caso o información posterior</option><option value="no_recall">No recuerdo haberlo visto</option></select></div><div><label for="minutes">Minutos empleados</label><input id="minutes" type="number" min="0" max="1440" step="0.1" required></div></div>
+<button class="primary" id="save" type="submit">Guardar mi lectura</button><p class="hint">Guardado directo con confirmación.</p><button class="secondary" id="export" type="button">Exportar una copia (opcional)</button><p id="status" class="status" role="status" aria-live="polite"></p><p id="receipt" class="receipt"></p>
+</form></section></div>
+<footer>Instrumento local de desarrollo · Sin modelo ni validación táctica automática · No introduce esta lectura en entrenamiento. Distribuye sólo esta entrega, no el directorio de coordinación.</footer>
+</main><script type="application/json" id="review-packet">__REVIEW_PACKET__</script><script src="./save.js" integrity="sha256-__SAVE_INTEGRITY__"></script><script>
+'use strict';
+const packet=JSON.parse(document.getElementById('review-packet').textContent);
+const byId=id=>document.getElementById(id), samples=packet.evidence.samples;
+const names={own_player:'Jugador propio',own_life:'Estado de vida',own_inventory:'Inventario',objective:'C4',round_context:'Estado de ronda',round_remaining_seconds:'Tiempo restante',place_context:'Lugar y zona',enemy_contact:'Contacto rival calculado',enemy_information:'Información rival',utility_signal:'Utilidad recibida',utility_segment:'Tramo de utilidad',sound_signal:'Señal sonora',own_alive_count:'Supervivientes propios',uncertainty:'Información ausente',contact_status:'Estado de contacto',information_policy:'Política de información',utility_information_policy:'Política de utilidad',sound_information_policy:'Política de sonido',possible_player_information:'Información posible por jugador',possible_utility_information:'Utilidad posible por jugador',possible_sound_information:'Sonido posible por jugador',own_utility_tracking:'Seguimiento de utilidad'};
+const fields={team:'Bando',alive:'Vivo',health:'Vida',armor:'Armadura',money:'Dinero',state:'Estado',carrier_id:'Portador',observation_tick:'Tick observado',availability_tick:'Tick disponible',source:'Fuente',reference:'Referencia',status:'Estado',knowledge:'Tipo de conocimiento',seconds_in_window:'Segundos en registro',objective_phase:'Fase del objetivo',phase:'Fase',has_c4:'Lleva C4',weapon:'Arma',weapons:'Armas',age_seconds:'Antigüedad (s)'};
+const states={observed:'observado',estimated:'estimado',simulated:'simulado',unknown:'desconocido'};
+function node(tag,text,cls){const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;}
+function rows(value,prefix='',result=[]){if(value&&typeof value==='object'){Object.entries(value).forEach(([k,v])=>rows(v,prefix?prefix+' · '+(fields[k]||k):(fields[k]||k),result));}else result.push([prefix,value===null?'No disponible':typeof value==='boolean'?(value?'Sí':'No'):String(value)]);return result;}
+function factNode(f){const d=node('details',undefined,'fact'),summary=node('summary');summary.append(node('span',(f.subject?f.subject+' · ':'')+(names[f.key]||f.key),'fact-name'),node('span',f.id,'fact-id'),node('span',states[f.status]||f.status,'fact-status '+f.status));d.append(summary);const dl=node('dl');rows(f.value).forEach(([k,v])=>dl.append(node('dt',k||'Valor'),node('dd',v)));dl.append(node('dt','Fecha del hecho en registro'),node('dd',String(f.seconds_in_window)+' s'));d.append(dl);return d;}
+function svg(tag,attrs){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,String(v)));return n;}
+function mapDetails(group,heading,description,fact){
+  group.setAttribute('class','map-marker');group.setAttribute('role','button');group.setAttribute('tabindex','0');group.setAttribute('aria-label',heading);
+  const select=()=>{const content=[node('strong',heading),node('p',description)];if(fact){const details=node('details');details.append(node('summary','Ver fuente y datos'),factNode(fact));content.push(details);}byId('map-selection').replaceChildren(...content);};
+  group.addEventListener('click',select);group.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();select();}});
+}
+const utilityNames={smoke:'Humo',inferno:'Fuego',molotov:'Molotov',incendiary:'Incendiaria',flashbang:'Flash',hegrenade:'HE'};
+const soundNames={footstep:'Pasos',gunshot:'Disparo',grenade:'Sonido de granada',knife:'Sonido de cuchillo',world:'Sonido del entorno'};
+const alias=id=>/^\d+$/.test(String(id))?'P'+String(id).padStart(2,'0'):'No acreditado';
+const point=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y);
+function objectivePosition(facts,f){const v=f&&f.value;if(!v)return null;if(point(v))return {position:v,fact:f,carrier:false};const carrier=v.carrier_id!=null?facts.find(row=>row.key==='own_player'&&row.subject===alias(v.carrier_id)&&row.seconds_in_window===f.seconds_in_window&&['observed','estimated'].includes(row.status)&&point(row.value)):null;return carrier?{position:carrier.value,fact:carrier,carrier:true}:null;}
+function utilityText(f){const v=f.value;return (utilityNames[v.utility_type]||v.utility_type)+' · '+(v.kind==='projectile'?'proyectil':'efecto registrado')+' · '+(v.state==='last_observed'?'última observación':v.state)+' · '+(Number.isFinite(v.age_seconds)?v.age_seconds.toFixed(2)+' s de antigüedad':'antigüedad desconocida')+' · '+(states[f.status]||f.status)+' · '+f.id;}
+function sameUtility(event,object){const v=event.value;return object.effect_id?v.effect_id===object.effect_id:object.projectile_id!=null&&v.projectile_id!=null&&String(v.projectile_id)===String(object.projectile_id);}
+function currentUtility(s){
+  const fact=s.facts.find(f=>f.key==='own_utility_tracking'),tracking=fact&&fact.value||{},events=s.events||[];
+  const ends=events.filter(e=>e.key==='utility_end'&&e.seconds_in_window<=s.seconds);
+  const starts=events.filter(e=>e.key==='utility_start'&&e.seconds_in_window<=s.seconds);
+  return {fact,projectiles:tracking.projectiles||[],
+    active:(tracking.active_effects||[]).filter(effect=>!ends.some(end=>sameUtility(end,effect)))
+      .map(effect=>({effect,start:starts.find(e=>sameUtility(e,effect)&&e.value.tick===effect.start_tick)})),
+    ended:ends.map(end=>({end,start:starts.find(e=>sameUtility(e,end.value)&&e.seconds_in_window<=end.seconds_in_window)}))};
+}
+function nativeOrigin(event){return packet.map_review&&(packet.map_review.origins||[]).find(origin=>origin.event_reference===event.value.source?.reference&&origin.tick===event.value.tick&&origin.killer_id===event.value.killer_id&&origin.victim_id===event.value.victim_id);}
+function drawNativeOrigins(map,s){
+  if(packet.evidence.available_knowledge_model)return;
+  for(const event of (s.events||[]).filter(e=>e.key==='kill'&&e.seconds_in_window<=s.seconds)){
+    const origin=nativeOrigin(event);if(!origin)continue;
+    const x=(origin.x+3230)/5,y=(1713-origin.y)/5;
+    const group=svg('g',{'data-kind':'native-kill-origin','data-event':event.id,'data-position':'historical'});
+    const title=svg('title',{});title.textContent='Posición del tirador en la baja, según demo · '+alias(origin.killer_id)+' · +'+event.seconds_in_window+' s · '+Math.max(0,s.seconds-event.seconds_in_window).toFixed(2)+' s de antigüedad · '+event.id+' · ayuda de mapa; no acredita percepción ni posición actual';group.append(title);
+    group.append(svg('circle',{cx:x,cy:y,r:20,fill:'transparent'}),svg('circle',{cx:x,cy:y,r:5,fill:'#f6a6cf',stroke:'#172b26','stroke-width':2}));
+    mapDetails(group,'Disparo · +'+event.seconds_in_window.toFixed(2)+' s','Tirador en esa baja, según demo. Punto histórico de hace '+Math.max(0,s.seconds-event.seconds_in_window).toFixed(2)+' s; no es su posición actual.',event);
+    map.append(group);
+  }
+}
+function drawSoundOrigins(map,s){
+  const seen=new Set();
+  const rows=s.facts.filter(f=>f.key==='sound_signal'&&point(f.value.source_position)&&f.value.position_basis==='native_sound_origin_under_calculated_reception');
+  const latest=new Map();for(const f of rows){const l=f.value.emitter_location;if(l?.status==='located')latest.set(l.contact_id,f.value.observation_tick);}
+  for(const fact of rows){
+    const v=fact.value,l=v.emitter_location,located=l?.status==='located'&&point(l.position),reference=located?l.contact_id+':'+v.observation_tick:v.source.emission_reference;
+    if(located&&!byId('map-trails').checked&&v.observation_tick!==latest.get(l.contact_id))continue;
+    if(!Number.isFinite(v.age_seconds)||v.age_seconds<0||(v.age_seconds>1.5&&!byId('map-trails').checked)||seen.has(reference))continue;seen.add(reference);
+    const p=located?l.position:v.source_position,x=(p.x+3230)/5,y=(1713-p.y)/5,heading=(soundNames[v.kind]||'Sonido de tipo no especificado')+(located?' · contacto sonoro '+v.source_side:' · origen sonoro')+' · hace '+v.age_seconds.toFixed(2)+' s';
+    const group=svg('g',{'data-kind':located?'sound-emitter':'sound-origin','data-fact':fact.id,'data-position':'historical'}),title=svg('title',{});title.textContent=heading;group.append(title,svg('circle',{cx:x,cy:y,r:20,fill:'transparent'}),svg('circle',{cx:x,cy:y,r:6,fill:'#f6a6cf',stroke:'#172b26','stroke-width':2}));
+    mapDetails(group,heading,located?'Posición real del jugador en esa emisión admitida. Sin identidad reconocida ni seguimiento continuo.':'Recepción sonora calculada. Origen fechado del sonido; no localiza automáticamente al dueño de un efecto remoto.',fact);map.append(group);
+  }
+}
+function drawTrackedUtility(map,s){
+  const utility=currentUtility(s);
+  for(const row of utility.active){
+    const effect=row.effect;if(!point(effect))continue;
+    const x=(effect.x+3230)/5,y=(1713-effect.y)/5;
+    const group=svg('g',{'data-kind':'active-effect','data-utility-type':effect.type,'data-fact':utility.fact.id});
+    const title=svg('title',{});title.textContent=(utilityNames[effect.type]||effect.type)+' activo · '+(row.start?'inicio +'+row.start.seconds_in_window+' s · '+row.start.id:'inicio sin evento enlazado')+' · '+utility.fact.id;group.append(title);
+    if(effect.type==='smoke'&&Number.isFinite(effect.radius)&&effect.radius>0){
+      group.append(svg('circle',{cx:x,cy:y,r:effect.radius/5,fill:'#b4d8f5','fill-opacity':0.42,stroke:'#cce8ff','stroke-width':2}));
+    }else if(Array.isArray(effect.hull)&&effect.hull.length>=6){
+      const points=[];for(let i=0;i+1<effect.hull.length;i+=2)points.push((effect.hull[i]+3230)/5+','+(1713-effect.hull[i+1])/5);
+      group.append(svg('polygon',{points:points.join(' '),fill:'#ee8a42','fill-opacity':0.5,stroke:'#ffbd7a','stroke-width':2}));
+    }else group.append(svg('circle',{cx:x,cy:y,r:7,fill:effect.type==='smoke'?'#b4d8f5':'#ee8a42'}));
+    mapDetails(group,(utilityNames[effect.type]||effect.type)+' activo',row.start?'Inicio +'+row.start.seconds_in_window.toFixed(2)+' s. Fin todavía no registrado en esta muestra.':'Efecto activo en el registro.',utility.fact);
+    if(byId('map-labels').checked){const label=svg('text',{x:x+18,y:y-18,class:'map-label'});label.textContent=effect.type==='smoke'?'H':'F';group.append(label);}map.append(group);
+  }
+  for(const projectile of utility.projectiles){
+    if(!point(projectile))continue;const x=(projectile.x+3230)/5,y=(1713-projectile.y)/5;
+    const group=svg('g',{'data-kind':'tracked-projectile','data-fact':utility.fact.id});
+    const title=svg('title',{});title.textContent=(utilityNames[projectile.type]||projectile.type)+' en vuelo · '+utility.fact.id;group.append(title);
+    group.append(svg('circle',{cx:x,cy:y,r:6,fill:'#a6d6ff',stroke:'#172b26','stroke-width':2}));
+    mapDetails(group,(utilityNames[projectile.type]||projectile.type)+' en vuelo','Lanzada por '+alias(projectile.thrower_id)+'. Todavía es un proyectil, no un efecto activo.',utility.fact);map.append(group);
+  }
+}
+function overview(s){
+  const objective=s.facts.find(f=>f.key==='objective'),v=objective&&objective.value?objective.value:{};
+  const description=v.state==='dropped'?'C4 en el suelo':v.carrier_id!=null?'C4 con '+alias(v.carrier_id):v.state==='planted'?'C4 plantado':'Estado del C4: '+(v.state||'desconocido');
+  const located=objectivePosition(s.facts,objective);
+  byId('objective-summary').replaceChildren(node('p',description+' · '+(located?(located.carrier?'posición sincrónica del portador ('+(states[located.fact.status]||located.fact.status)+', +'+located.fact.seconds_in_window+' s; '+Math.max(0,s.seconds-located.fact.seconds_in_window)+' s de antigüedad) · '+located.fact.id:'posición '+(v.position_status||'registrada')):'posición no acreditada')+(objective?' · '+objective.id:''),'map-key'));
+  const kills=(s.events||[]).filter(f=>f.key==='kill');
+  byId('killfeed').replaceChildren(...(kills.length?kills.map(f=>node('p','+'+f.seconds_in_window.toFixed(2)+' s · '+(f.subject||alias(f.value.killer_id))+' ('+f.value.killer_team+') → '+alias(f.value.victim_id)+' ('+f.value.victim_team+') · '+f.value.weapon)):[node('p','Sin bajas disponibles en esta muestra.','empty')]));
+  const utilities=s.facts.filter(f=>f.key==='utility_signal');
+  const tracked=currentUtility(s),current=[];
+  for(const row of tracked.active){const effect=row.effect;current.push(node('p',(effect.type==='smoke'?'Humo activo':(utilityNames[effect.type]||effect.type)+' activo')+' · '+(row.start?'inicio +'+row.start.seconds_in_window+' s · '+Math.max(0,s.seconds-row.start.seconds_in_window).toFixed(2)+' s transcurridos · '+row.start.id:'inicio sin evento enlazado')+' · fin todavía no observado al corte · '+tracked.fact.id));}
+  for(const projectile of tracked.projectiles)current.push(node('p',(utilityNames[projectile.type]||projectile.type)+' en vuelo · '+alias(projectile.thrower_id)+' · '+tracked.fact.id));
+  for(const row of tracked.ended)current.push(node('p',(utilityNames[row.end.value.utility_type]||row.end.value.utility_type)+' terminado · '+(row.start?'inicio +'+row.start.seconds_in_window+' s · ':'')+'fin +'+row.end.seconds_in_window+' s · '+row.end.id));
+  const history=node('details');history.append(node('summary','Señales recibidas con anterioridad ('+utilities.length+')'),...utilities.map(f=>node('p',utilityText(f))));
+  byId('utility-summary').replaceChildren(...(current.length?current:[node('p','Sin utilidad aliada activa registrada en esta muestra.','empty')]),history,node('p','Inicio y fin siguen los eventos disponibles. El contorno de humo usa el radio de referencia del registro; no representa su volumen exacto. Las señales históricas no sustituyen el estado activo.','hint'));
+}
+function drawMap(facts){
+  const sample=samples[Number(byId('sample').value)];
+  const map=svg('svg',{viewBox:'0 0 1024 1024',role:'img','aria-label':'Mirage: jugadores, C4 y puntos de utilidad registrados en la muestra'});
+  map.append(svg('image',{href:packet.radar,x:0,y:0,width:1024,height:1024}));
+  facts.filter(f=>['own_player','enemy_contact'].includes(f.key)).forEach(f=>{
+    const v=f.value,own=f.key==='own_player',position=own?v:v.position;
+    if(!position||!Number.isFinite(position.x)||!Number.isFinite(position.y))return;
+    const x=(position.x+3230)/5,y=(1713-position.y)/5;
+    const life=facts.find(row=>row.subject===f.subject&&row.key==='own_life');
+    const alive=life?life.value.alive:v.alive,dead=own&&alive===false,known=alive===true;
+    const age=Math.max(0,sample.seconds-f.seconds_in_window),historical=age>0;
+    const group=svg('g',{'data-subject':f.subject||'', 'data-life':own?(dead?'dead':known?'alive':'unknown'):'contact', 'data-position':historical?'historical':'observed'});
+    const title=svg('title',{});title.textContent=(f.subject||'Contacto')+' · '+(own?(dead?'baja acreditada':known?'vivo acreditado':'vida desconocida'):'contacto estimado')+(historical?' · posición de hace '+age+' s':'');group.append(title);
+    group.append(svg('circle',{cx:x,cy:y,r:12,fill:own?(dead||!known?'none':'#5fdbab'):'#efc45b',stroke:own&&(dead||!known)?'#c9cecb':'#172b26','stroke-width':4,'stroke-dasharray':historical?'6 4':'none'}));
+    if(dead)group.append(svg('path',{d:'M '+(x-9)+' '+(y-9)+' L '+(x+9)+' '+(y+9)+' M '+(x-9)+' '+(y+9)+' L '+(x+9)+' '+(y-9),stroke:'#c9cecb','stroke-width':5}));
+    mapDetails(group,f.subject||'Contacto',(own?(dead?'Baja registrada':known?'Vivo':'Vida desconocida'):'Contacto visual calculado')+(historical?' · posición de hace '+age.toFixed(2)+' s':''),f);
+    if(byId('map-labels').checked){const label=svg('text',{x:x+15,y:y-12,class:'map-label'});label.textContent=f.subject||'Contacto';group.append(label);}map.append(group);
+  });
+  facts.filter(f=>['objective','utility_signal'].includes(f.key)).forEach(f=>{
+    const v=f.value,objective=f.key==='objective';if(!v)return;
+    if(!objective&&!byId('map-trails').checked)return;
+    if(!objective&&v.affiliation==='own_team'&&v.object_id&&
+      (sample.events||[]).some(e=>e.key==='grenade_throw'&&e.value.projectile_id!=null&&v.object_id==='projectile:'+e.value.projectile_id))return;
+    const located=objective?objectivePosition(facts,f):null;
+    const positions=objective?(located?[located.position]:[]):v.points&&v.points.length?v.points.map(p=>p.position):[v.position];
+    positions.filter(point).forEach(position=>{
+      const x=(position.x+3230)/5,y=(1713-position.y)/5;
+      const historical=objective?sample.seconds>Math.min(f.seconds_in_window,located.fact.seconds_in_window)||located.fact.status==='estimated':v.age_seconds>0||v.state==='last_observed';
+      const group=svg('g',{'data-kind':objective?'objective':'utility','data-fact':f.id,'data-position':historical?'historical':'recorded'});
+      const label=objective?'C4':v.utility_type==='smoke'?'H':v.utility_type==='inferno'||v.utility_type==='molotov'?'F':'U';
+      const title=svg('title',{});title.textContent=objective?'C4 · '+v.state+' · '+f.id+(located.carrier?' · posición sincrónica del portador '+located.fact.id+' ('+(states[located.fact.status]||located.fact.status)+', +'+located.fact.seconds_in_window+' s; '+Math.max(0,sample.seconds-located.fact.seconds_in_window)+' s de antigüedad); C4 no observado directamente en ese punto':''):utilityText(f);group.append(title);
+      group.append(svg('path',{d:objective?'M '+x+' '+(y-14)+' l 14 14 -14 14 -14 -14 Z':'M '+(x-11)+' '+(y-11)+' h 22 v 22 h -22 Z',fill:objective?'#fffdf6':v.utility_type==='smoke'?'#a6d6ff':'#f2a55e',stroke:'#172b26','stroke-width':3,'stroke-dasharray':historical?'4 3':'none'}));
+      mapDetails(group,objective?'C4':(utilityNames[v.utility_type]||'Utilidad')+' · rastro anterior',objective?'Estado: '+(v.state||'desconocido'):utilityText(f),f);
+      if(byId('map-labels').checked){const text=svg('text',{x:x+16,y:y+24,class:'map-label'});text.textContent=label;group.append(text);}map.append(group);
+    });
+  });
+  drawTrackedUtility(map,sample);
+  drawNativeOrigins(map,sample);
+  drawSoundOrigins(map,sample);
+  byId('map').replaceChildren(map);
+}
+function show(){byId('map-selection').replaceChildren(node('p','Selecciona un punto para ver sus detalles.'));const i=Number(byId('sample').value),s=samples[i];byId('sample-label').textContent=(i+1)+' / '+samples.length+' · +'+s.seconds+' s';byId('back').disabled=i===0;byId('next').disabled=i===samples.length-1;drawMap(s.facts);overview(s);const q=byId('search').value.toLocaleLowerCase();const facts=s.facts.filter(f=>(names[f.key]+' '+f.subject+' '+JSON.stringify(f)).toLocaleLowerCase().includes(q));byId('facts').replaceChildren(...(facts.length?facts.map(factNode):[node('p','Ningún hecho coincide con la búsqueda.','empty')]));byId('events').replaceChildren(...(s.events&&s.events.length?s.events.map(factNode):[node('p','Sin acontecimientos acreditados en esta muestra.','empty')]));}
+byId('stage').textContent='Lectura '+packet.stage+' · Desarrollo';byId('sample').max=samples.length-1;byId('sample').value=samples.length-1;
+for(const id of ['map-labels','map-trails'])byId(id).addEventListener('change',()=>drawMap(samples[Number(byId('sample').value)].facts));
+byId('sample').addEventListener('input',show);byId('search').addEventListener('input',show);byId('back').addEventListener('click',()=>{byId('sample').value=Number(byId('sample').value)-1;show();});byId('next').addEventListener('click',()=>{byId('sample').value=Number(byId('sample').value)+1;show();});
+if(packet.previous){const previous=packet.previous.response;byId('previous').append(node('h3','Tu original anterior conservado'),node('div',previous.interpretation+'\n\nAlternativas: '+previous.alternatives+'\n\nFundamento: '+previous.evidence+'\n\nLímites: '+previous.limits,'previous'));byId('interpretation-label').textContent='¿Qué mantienes o revisas ahora?';byId('interpretation-hint').textContent='Señala la evidencia nueva y qué sigue abierto. El original anterior se conserva.';}
+let pendingOriginal=null,sealed=false;
+function responseBody(){const result={delivery_id:packet.delivery_id,stage:packet.stage,evidence_id:packet.evidence_id,interpretation:byId('interpretation').value,alternatives:byId('alternatives').value,evidence:byId('evidence-input').value,limits:byId('limits').value,exposure:byId('exposure').value,minutes:Number(byId('minutes').value),authored_at:new Date().toISOString()};if(packet.previous)result.prior_original_sha256=packet.previous.sha256;return JSON.stringify(result,null,2)+'\n';}
+function lockFields(){for(const id of ['interpretation','alternatives','evidence-input','limits','exposure','minutes'])byId(id).disabled=true;}
+async function acknowledge(receipt){if(!receipt||receipt.delivery_id!==packet.delivery_id||receipt.stage!==packet.stage||receipt.evidence_id!==packet.evidence_id||!/^[a-f0-9]{64}$/.test(receipt.original_sha256))throw new Error('Acuse incompatible.');if(pendingOriginal){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(pendingOriginal)),expected=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');if(expected!==receipt.original_sha256)throw new Error('Acuse de otro original.');}sealed=true;lockFields();byId('save').disabled=true;byId('export').disabled=pendingOriginal===null;byId('status').textContent='Lectura registrada. Original conservado y recepción confirmada.';byId('receipt').textContent='SHA-256: '+receipt.original_sha256+' · '+receipt.received_at;}
+byId('review-form').addEventListener('submit',async event=>{event.preventDefault();if(sealed||!event.target.reportValidity())return;if(!pendingOriginal&&['interpretation','evidence-input','limits'].some(id=>!byId(id).value.trim())){byId('status').textContent='Completa interpretación, fundamento y límites con texto.';return;}pendingOriginal??=responseBody();lockFields();byId('save').disabled=true;byId('status').textContent='Guardando el original…';try{const result=await reviewRequest('POST',pendingOriginal);await acknowledge(result.receipt);}catch{byId('save').disabled=false;byId('save').textContent='Reintentar el mismo original';byId('status').textContent='No se confirmó la recepción. Reintenta el mismo original; no se sobrescribe una lectura registrada. Conserva esta pestaña o exporta una copia.';}});
+byId('export').addEventListener('click',()=>{if(!pendingOriginal&&!byId('review-form').reportValidity())return;const blob=new Blob([pendingOriginal||responseBody()],{type:'application/json'}),url=URL.createObjectURL(blob),a=node('a');a.href=url;a.download=packet.delivery_id+'-'+packet.stage+'-original.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);if(!sealed)byId('status').textContent='Copia exportada; no confirma la recepción.';});
+if(typeof reviewRequest==='function')reviewRequest('GET').then(async result=>{if(result.receipt)await acknowledge(result.receipt);}).catch(()=>{if(!sealed)byId('status').textContent='Servicio local no disponible. Abre el enlace de revisión para guardar directamente; exportar una copia sigue disponible.';});
+show();
+</script></body></html>

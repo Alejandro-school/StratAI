@@ -48,7 +48,7 @@ def create_match(
     players_summary = {
         "match_id": match_id,
         "players": [
-            {"player_id": f"steam:{steam_id}", "metrics": {"steam_id": steam_id}}
+            {"player_id": f"steam:{steam_id}", "metrics": {"steam_id": steam_id, "name": f"Player {steam_id}"}}
             for steam_id in steam_ids
         ],
     }

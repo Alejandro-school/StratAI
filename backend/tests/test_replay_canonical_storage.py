@@ -96,7 +96,10 @@ def test_metadata_adapter_preserves_legacy_uppercase_winner(monkeypatch) -> None
                 "rounds": [{"round_number": 1, "winner_side": "ct"}],
             }
 
-    monkeypatch.setattr(dashboard, "find_canonical_match", lambda *_args: MatchStub())
+    async def allow_match(*_args):
+        return MatchStub()
+
+    monkeypatch.setattr(dashboard, "require_match_access", allow_match)
 
     response = asyncio.run(dashboard.get_match_replay_metadata("123"))
 

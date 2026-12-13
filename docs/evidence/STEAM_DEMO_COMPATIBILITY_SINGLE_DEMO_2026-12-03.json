@@ -1,0 +1,188 @@
+{
+  "date": "2026-12-03",
+  "scope": "Steam demo reader compatibility and causal C4 validation in the private download pipeline",
+  "distinct_approved_smoke_matches": 1,
+  "parse_attempts": 1,
+  "source": {
+    "alias": "demo-0beb9110ec408f80c39b",
+    "sha256": "0beb9110ec408f80c39ba19f90729773705108e21d88d0df20b60267a82f91c7",
+    "bytes": 261876403,
+    "prior_approval_reference": "docs/evidence/AI_COACH_INFORMATION_SINGLE_DEMO_SMOKE_2026-10-10.json"
+  },
+  "producer": {
+    "go_version": "go1.26.9 windows/amd64",
+    "demoinfocs": "v5.3.0",
+    "build_id": "v5.3.0-ca99eff1c2fef61d",
+    "build_cwd": "E:\\Carpeta compartida\\Proyecto IA\\StratAI\\backend\\go-service",
+    "build_argv": [
+      "go",
+      "build",
+      "-o",
+      "C:\\Users\\kerch\\AppData\\Local\\Temp\\stratai-demoinfocs-530-639ee4de1be8497ea9aae027e28a6be2\\canonical-export-checked.exe",
+      "./cmd/canonical-export"
+    ],
+    "binary_sha256": "ca99eff1c2fef61d14259e30e294faf0702757b18eebb01cde5eff1d390ae617",
+    "invocation": [
+      "C:\\Users\\kerch\\AppData\\Local\\Temp\\stratai-demoinfocs-530-639ee4de1be8497ea9aae027e28a6be2\\canonical-export-checked.exe",
+      "--demo",
+      "E:\\Carpeta compartida\\Proyecto IA\\Faceit-Demos\\demos\\1-1283ff87-ce52-4330-8828-de5e8ffb13e0.dem",
+      "--output",
+      "C:\\Users\\kerch\\AppData\\Local\\Temp\\stratai-demoinfocs-530-639ee4de1be8497ea9aae027e28a6be2\\capture",
+      "--alias",
+      "demo-0beb9110ec408f80c39b",
+      "--checksum",
+      "0beb9110ec408f80c39ba19f90729773705108e21d88d0df20b60267a82f91c7",
+      "--maps-root",
+      "E:\\Carpeta compartida\\Proyecto IA\\StratAI\\backend\\data\\maps",
+      "--build-id",
+      "v5.3.0-ca99eff1c2fef61d",
+      "--ai-coach-smoke",
+      "--navigation-smoke-queries",
+      "64",
+      "--visual-contact-smoke-frames",
+      "256"
+    ],
+    "seconds": 87.698,
+    "peak_working_set_bytes": 5425532928,
+    "process_commit_limit_bytes": 8589934592,
+    "GOMEMLIMIT": "5500MiB",
+    "GOMAXPROCS": 2,
+    "parse_returncode": 0
+  },
+  "evidence": {
+    "status": "passed",
+    "counts": {
+      "combat_events": 10958,
+      "ammo_values": 20058,
+      "ammo_zero_values": 1652,
+      "markers_without_object_position": 94,
+      "ledger_positions_not_leaked_to_markers": 94,
+      "frames": 23398,
+      "bomb_native_positions_observed": 23398,
+      "nonzero_bomb_native_positions": 23398
+    },
+    "participants": 10,
+    "rounds": 20,
+    "artifacts": 64,
+    "schema": "stratai.canonical_manifest@3",
+    "parser": "v16",
+    "contract_version": "3.8.0",
+    "canonical_validation_errors": 0,
+    "inventory_status_counts": {
+      "observed": 18412,
+      "not_applicable": 8073
+    },
+    "clock_status_counts": {
+      "same_tick_replay_tracking_matches": 26485,
+      "preplant_from_tick_delta": 22367,
+      "postplant_from_ledger_plant_tick": 4118
+    },
+    "phase_counts": {
+      "preplant": 21737,
+      "planting": 630,
+      "planted": 3868,
+      "defusing": 250
+    },
+    "tick_rate_hz": 64,
+    "ammo_status_counts": {
+      "observed": 10029,
+      "unavailable": 929
+    },
+    "combat_event_types": {
+      "weapon_equip": 7621,
+      "weapon_fire": 2660,
+      "player_hurt": 489,
+      "kill": 143,
+      "weapon_reload": 45
+    },
+    "bomb_markers_by_type": {
+      "bomb_carrier_snapshot": 8,
+      "bomb_drop": 33,
+      "bomb_pickup": 24,
+      "bomb_plant_start": 12,
+      "bomb_plant": 10,
+      "bomb_plant_abort": 2,
+      "bomb_defuse_start": 2,
+      "bomb_defuse": 1,
+      "bomb_explode": 2
+    },
+    "historical_untrimmed_frames": 23398,
+    "navigation": {
+      "rows": 64,
+      "reachable_rows": 64,
+      "unavailable_rows": 0,
+      "ideal_baseline_rows": 64,
+      "active_weapon_baseline_rows": 58,
+      "observed_pace_projection_rows": 58,
+      "walking_contexts": 8,
+      "non_walking_moving_contexts": 51,
+      "ducking_contexts": 7,
+      "scoped_contexts": 4,
+      "knife_contexts": 16,
+      "exact_user_facing_time_violations": 0
+    },
+    "visual_contact": {
+      "evaluations": 11406,
+      "observed_evaluations": 11406,
+      "unavailable_evaluations": 0,
+      "line_of_sight_clear": 416,
+      "line_of_sight_blocked": 10990,
+      "line_of_sight_unavailable": 0,
+      "fov_inside": 6329,
+      "fov_outside": 5077,
+      "fov_unavailable": 0,
+      "smoke_occluded": 394,
+      "smoke_clear": 11012,
+      "smoke_unavailable": 0,
+      "visual_contact_true": 198,
+      "visual_contact_false": 11208,
+      "visual_contact_unavailable": 0,
+      "active_smoke_evaluations": 5156,
+      "boundaries": {
+        "continued": 139,
+        "ended": 59,
+        "inactive": 11149,
+        "started": 59
+      },
+      "episodes": 59,
+      "closed_episodes": 59,
+      "open_episodes": 0,
+      "participant_aliases": 10,
+      "abstention_reasons": {},
+      "raw_steam_id_violations": 0
+    },
+    "decision_examples": 750,
+    "audit_status": "passed",
+    "causality": "The normal 3.8 canonical replay exposes time_remaining. The separate team-capture native round-context sidecar is outside the normal download export. On all player states, preplant countdown is independently recalculated from one baseline sample per round with the map tick rate. Postplant time is independently recalculated from the canonical ledger plant tick and the reference demo?s 40s C4 timer. Countdown is cross-checked whenever the replay contains the same tick; archived weapon observations never look ahead.",
+    "objective_check": "Full 10-type lifecycle reconciliation: round, tick, ordinal, event, site, actor, identity, raw source, sequence, availability, phase, state, ordering and uniqueness. All transition markers must abstain from object coordinates; frame geometry requires the exact native observation tick and source. Native observed and unavailable positions are counted separately.",
+    "ammo_check": "Combat ammo nulls separated from observed nonnegative values and observed zero; checked source attribution on all non-null events."
+  },
+  "coverage_limits": [
+    "Nine transition types occurred in the approved replay. Defuse abort had zero real observations. The source schema and regression tests cover that transition.",
+    "The canonical 3.8 producer exposes the phase countdown and causal player states. Native rules snapshots belong to a separate opt-in team-replay export. An initial auxiliary reader expected that optional sidecar and was corrected to read the normal canonical contract; the producer ran exactly once.",
+    "This older approved match exercises backward compatibility. The personal match obtained via Steam is the separate normal workflow for the newer game format, outside the source corpus."
+  ],
+  "artifacts": {
+    "root": "C:\\Users\\kerch\\AppData\\Local\\Temp\\stratai-demoinfocs-530-639ee4de1be8497ea9aae027e28a6be2",
+    "new_empty_destination": "C:\\Users\\kerch\\AppData\\Local\\Temp\\stratai-demoinfocs-530-639ee4de1be8497ea9aae027e28a6be2\\capture",
+    "temporary_retention": true,
+    "promoted": false,
+    "inventory_path": "C:\\Users\\kerch\\AppData\\Local\\Temp\\stratai-demoinfocs-530-639ee4de1be8497ea9aae027e28a6be2\\inventory.json",
+    "inventory_file_count": 77,
+    "inventory_sha256": "fa601b3822aa2839d50725ee2a63b988d8d3fa2de452b628a1133ee278c301f5",
+    "verification_script_sha256": "18e65ee7821838e3e630d93c0bb89279503f9a6493fcb73333fe40a4ffc9f3b4",
+    "verification_argv": [
+      "E:\\Carpeta compartida\\Proyecto IA\\StratAI\\backend\\venv\\Scripts\\python.exe",
+      "-B",
+      "C:\\Users\\kerch\\AppData\\Local\\Temp\\stratai-demoinfocs-530-639ee4de1be8497ea9aae027e28a6be2\\verify.py"
+    ],
+    "canonical": {
+      "canonical/manifest.json": "fde43cc19854a9bf3c53a9ee5e999a019c3812161f1ca209fcafcc2e8b7af8b5",
+      "canonical/events/objective_events.jsonl": "8f8451bc18a9cbf05fe44d57ff6386324282178169b0c65490f7c42444ca21fc",
+      "canonical/events/combat_events.jsonl": "18b5e2fe794cd7181b5742329a448349003d914146970a8f65b2652a21aea9b2",
+      "canonical/diagnostics/quality_report.json": "7b32869f2986e58697bf0822199657c9f6cc3163f03564a55111f2aa094261e4",
+      "canonical/presentation/replay/index.json": "d9045e54ce0c3c0bd879b11a33b6ad1e282ea72b2a419f045fe7b1b5ddce3acb"
+    }
+  },
+  "git_head": "1125fcfc4069fb749cf5964bd5e08eff7ba38300"
+}

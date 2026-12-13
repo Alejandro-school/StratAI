@@ -471,6 +471,43 @@ func TestCanonicalObjectiveLifecycleReconcilesRoundFacts(t *testing.T) {
 	}
 }
 
+func TestCanonicalObjectiveOrdersSameTickDefuseHandoff(t *testing.T) {
+	tracker := objective.NewTracker()
+	tracker.BeginRound(1, 1)
+	input := func(tick int, actor uint64, side string) objective.EventInput {
+		return objective.EventInput{Round: 1, Tick: tick, Actor: objective.Actor{SteamID: actor, Side: side}, Site: "A"}
+	}
+	tracker.PlantStart(input(10, 11, "T"))
+	tracker.Plant(input(20, 11, "T"))
+	first, next := input(30, 33, "CT"), input(40, 22, "CT")
+	first.HasKit, next.HasKit = boolPointer(false), boolPointer(true)
+	tracker.DefuseStart(first)
+	tracker.DefuseAbort(input(40, 33, "CT"))
+	tracker.DefuseStart(next)
+	tracker.Defuse(input(50, 22, "CT"))
+	tracker.EndRound(1, 60)
+	ctx := &models.DemoContext{Objectives: tracker, CurrentRound: 1, MatchData: &models.MatchData{
+		Rounds: []models.RoundData{{Round: 1, Winner: "CT", Reason: "7", CTScore: 1,
+			BombPlanted: true, BombSite: "A", BombTick: 20}},
+	}}
+	events, err := buildCanonicalObjectiveEvents(ctx, "handoff", 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rounds := buildCanonicalRounds(ctx, "handoff", canonicalRosterInfo{}, events)
+	if err := validateCanonicalObjectives(rounds, events); err != nil {
+		t.Fatal(err)
+	}
+	if len(events) != 6 || events[3].EventType != "bomb_defuse_abort" || events[4].EventType != "bomb_defuse_start" ||
+		events[3].SequenceInTick != 1 || events[4].SequenceInTick != 2 {
+		t.Fatalf("same-tick handoff lost observed order: %+v", events)
+	}
+	if *events[2].AttemptID != *events[3].AttemptID || *events[4].AttemptID != *events[5].AttemptID ||
+		*events[3].AttemptID == *events[4].AttemptID {
+		t.Fatalf("handoff linked the wrong defuse attempts: %+v", events[2:])
+	}
+}
+
 func TestCanonicalObjectiveAllowsObservedTerminalWithoutFabricatedStart(t *testing.T) {
 	tracker := objective.NewTracker()
 	tracker.BeginRound(1, 10)

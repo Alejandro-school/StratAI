@@ -1,6 +1,6 @@
 module cs2-demo-service
 
-go 1.24.0
+go 1.26.9
 
 require (
 	github.com/gorilla/mux v1.8.1
@@ -8,8 +8,10 @@ require (
 	github.com/redis/go-redis/v9 v9.17.0
 )
 
+require github.com/markus-wa/ice-cipher-go v0.0.0-20230901094113-348096939ba7 // indirect
+
 require (
-	github.com/markus-wa/demoinfocs-golang/v5 v5.2.0
+	github.com/markus-wa/demoinfocs-golang/v5 v5.3.0
 	golang.org/x/exp v0.0.0-20230817173708-d852ddb80c63 // indirect
 )
 
@@ -22,7 +24,7 @@ require (
 	github.com/prometheus/common v0.66.1 // indirect
 	github.com/prometheus/procfs v0.16.1 // indirect
 	go.yaml.in/yaml/v2 v2.4.2 // indirect
-	golang.org/x/sys v0.35.0 // indirect
+	golang.org/x/sys v0.44.0 // indirect
 )
 
 require (

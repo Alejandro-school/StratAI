@@ -10,20 +10,25 @@ const ACTIVE_STAGES = ['discovery', 'queued', 'resolving', 'downloading', 'analy
  * match processing events (gc_resolving → downloading → processing → completed | error).
  *
  * @param {string|null} steamId - User's Steam ID. Null disables the connection.
- * @returns {{ events, isProcessing, latestEvent, completedCount }}
+ * @returns {{ events, isProcessing, latestEvent, historyRevision }}
  */
 export default function useMatchProgress(steamId) {
   const [events, setEvents] = useState([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const [latestEvent, setLatestEvent] = useState(null);
-  const [completedCount, setCompletedCount] = useState(0);
+  const [historyRevision, setHistoryRevision] = useState(0);
   const [snapshot, setSnapshot] = useState(null);
   const [connectionState, setConnectionState] = useState('idle');
   const eventSourceRef = useRef(null);
   const completedJobsRef = useRef(new Set());
+  const activeJobsRef = useRef(new Set());
 
   const connect = useCallback(() => {
     if (!steamId) return;
+    if (typeof EventSource === 'undefined') {
+      setConnectionState('closed');
+      return;
+    }
 
     // Close existing connection
     if (eventSourceRef.current) {
@@ -34,6 +39,17 @@ export default function useMatchProgress(steamId) {
     eventSourceRef.current = es;
     setConnectionState('connecting');
 
+    const rememberHistoryChange = (data) => {
+      const id = data.job_id || data.match_id;
+      if (!id || !['completed', 'discovery_completed'].includes(data.stage)) return;
+      // Discovery may restore existing analyses without issuing individual
+      // processing events. Both kinds of completion can change the list.
+      const key = `${data.stage}:${id}`;
+      if (completedJobsRef.current.has(key)) return;
+      completedJobsRef.current.add(key);
+      setHistoryRevision(revision => revision + 1);
+    };
+
     es.onopen = () => setConnectionState('connected');
 
     const handlePipelineEvent = (e) => {
@@ -42,17 +58,13 @@ export default function useMatchProgress(steamId) {
         setLatestEvent(data);
         setEvents(prev => [...prev.slice(-49), data]); // keep last 50
 
-        const completionKey = data.job_id || data.match_id;
-        if (
-          data.stage === 'completed'
-          && completionKey
-          && !completedJobsRef.current.has(completionKey)
-        ) {
-          completedJobsRef.current.add(completionKey);
-          setCompletedCount(c => c + 1);
+        rememberHistoryChange(data);
+        const key = data.job_id || data.match_id;
+        if (key) {
+          if (ACTIVE_STAGES.includes(data.stage)) activeJobsRef.current.add(key);
+          else activeJobsRef.current.delete(key);
         }
-
-        setIsProcessing(ACTIVE_STAGES.includes(data.stage));
+        setIsProcessing(activeJobsRef.current.size > 0);
       } catch {
         // ignore parse errors (heartbeats, etc.)
       }
@@ -63,6 +75,10 @@ export default function useMatchProgress(steamId) {
         const data = JSON.parse(event.data);
         setSnapshot(data);
         const jobs = data.jobs || [];
+        activeJobsRef.current = new Set(jobs
+          .filter(job => ACTIVE_STAGES.includes(job.stage))
+          .map(job => job.job_id || job.match_id));
+        jobs.forEach(rememberHistoryChange);
         const activeJob = jobs.find((job) => ACTIVE_STAGES.includes(job.stage));
         setLatestEvent(activeJob || jobs[0] || null);
         setIsProcessing(Boolean(activeJob));
@@ -81,6 +97,13 @@ export default function useMatchProgress(steamId) {
   }, [steamId]);
 
   useEffect(() => {
+    activeJobsRef.current.clear();
+    completedJobsRef.current.clear();
+    setHistoryRevision(0);
+    setEvents([]);
+    setLatestEvent(null);
+    setSnapshot(null);
+    setIsProcessing(false);
     connect();
     return () => {
       if (eventSourceRef.current) {
@@ -90,18 +113,12 @@ export default function useMatchProgress(steamId) {
     };
   }, [connect]);
 
-  const resetCompleted = useCallback(() => {
-    completedJobsRef.current.clear();
-    setCompletedCount(0);
-  }, []);
-
   return {
     events,
     isProcessing,
     latestEvent,
-    completedCount,
+    historyRevision,
     snapshot,
     connectionState,
-    resetCompleted,
   };
 }

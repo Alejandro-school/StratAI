@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
@@ -111,7 +112,25 @@ func isPathSafe(basePath, targetPath string) bool {
 	if err != nil {
 		return false
 	}
-	return strings.HasPrefix(absTarget, absBase+string(filepath.Separator)) || absTarget == absBase
+	// Reject unrelated paths before opening any object during real-path resolution.
+	lexical, err := filepath.Rel(absBase, absTarget)
+	if err != nil || lexical == "." || lexical == ".." || filepath.IsAbs(lexical) || strings.HasPrefix(lexical, ".."+string(filepath.Separator)) {
+		return false
+	}
+	resolvedBase, err := resolveExistingDemoPath(absBase)
+	if err != nil {
+		return false
+	}
+	resolvedTarget, err := resolveExistingDemoPath(absTarget)
+	if err != nil {
+		return false
+	}
+	relative, err := filepath.Rel(resolvedBase, resolvedTarget)
+	if err != nil || relative == "." || relative == ".." || filepath.IsAbs(relative) || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
+		return false
+	}
+	info, err := os.Stat(resolvedTarget)
+	return err == nil && info.Mode().IsRegular()
 }
 
 func hashFile(path string) (string, error) {
@@ -384,6 +403,30 @@ func releaseAnalysisLock(ctx context.Context, key, token string) {
 	).Err()
 }
 
+// After contention, a successful wait either acquires the lease (true) or sees the committed result (false).
+func waitForAnalysisLock(ctx context.Context, ticks <-chan time.Time, published func() bool, claim func() (bool, error)) (bool, error) {
+	if published() {
+		return false, nil
+	}
+	for {
+		select {
+		case <-ctx.Done():
+			return false, ctx.Err()
+		case <-ticks:
+		}
+		if err := ctx.Err(); err != nil {
+			return false, err
+		}
+		if published() {
+			return false, nil
+		}
+		acquired, err := claim()
+		if acquired || err != nil {
+			return acquired, err
+		}
+	}
+}
+
 // ProcessDemoRequest represents the JSON body from Node service
 type ProcessDemoRequest struct {
 	DemoPath        string `json:"demo_path"`
@@ -416,6 +459,10 @@ func HandleProcessDemo(w http.ResponseWriter, r *http.Request) {
 	}
 	if req.SchemaVersion == "" {
 		req.SchemaVersion = defaultParserSchemaVersion
+	}
+	if req.SchemaVersion != defaultParserSchemaVersion {
+		http.Error(w, "unsupported parser_schema_version: expected "+defaultParserSchemaVersion, http.StatusUnprocessableEntity)
+		return
 	}
 	if req.JobID == "" {
 		req.JobID = req.MatchID
@@ -485,38 +532,35 @@ func HandleProcessDemo(w http.ResponseWriter, r *http.Request) {
 	}
 
 	lockKey := analysisLockKey(matchID, req.Checksum, req.SchemaVersion)
-	lockToken := fmt.Sprintf("%s-%d", req.JobID, time.Now().UnixNano())
+	lockToken := rand.Text()
 	if db.Rdb == nil {
 		processingErrors.WithLabelValues("lock").Inc()
 		http.Error(w, "analysis lock unavailable", http.StatusServiceUnavailable)
 		return
 	}
-	acquired, err := db.Rdb.SetNX(
-		r.Context(),
-		lockKey,
-		lockToken,
-		30*time.Minute,
-	).Result()
+	claimLock := func() (bool, error) {
+		return db.Rdb.SetNX(r.Context(), lockKey, lockToken, 30*time.Minute).Result()
+	}
+	acquired, err := claimLock()
+	if err == nil && !acquired {
+		ticker := time.NewTicker(2 * time.Second)
+		acquired, err = waitForAnalysisLock(r.Context(), ticker.C, func() bool {
+			return hasCommittedManifest(finalDir, req.Checksum, req.SchemaVersion)
+		}, claimLock)
+		ticker.Stop()
+		if err != nil && r.Context().Err() != nil {
+			http.Error(w, "matching analysis is already in progress", http.StatusConflict)
+			return
+		}
+	}
 	if err != nil {
 		processingErrors.WithLabelValues("lock").Inc()
 		http.Error(w, "analysis lock unavailable", http.StatusServiceUnavailable)
 		return
 	}
 	if !acquired {
-		ticker := time.NewTicker(2 * time.Second)
-		defer ticker.Stop()
-		for {
-			if hasCommittedManifest(finalDir, req.Checksum, req.SchemaVersion) {
-				writeIdempotentSuccess(w, matchID)
-				return
-			}
-			select {
-			case <-r.Context().Done():
-				http.Error(w, "matching analysis is already in progress", http.StatusConflict)
-				return
-			case <-ticker.C:
-			}
-		}
+		writeIdempotentSuccess(w, matchID)
+		return
 	}
 	defer releaseAnalysisLock(context.Background(), lockKey, lockToken)
 	tempParent := filepath.Join(exportBaseDir, ".tmp")

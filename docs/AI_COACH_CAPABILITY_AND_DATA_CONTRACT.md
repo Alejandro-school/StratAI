@@ -1,146 +1,143 @@
 # Contrato de capacidades y datos del AI Coach
 
-Estado: contrato humano activo v1.0, 2026-08-27. Esta fase no autoriza entrenar, descargar demos, reprocesar, reemplazar datos canónicos ni desplegar cambios Go.
+Contrato humano v1.79, 11/11/2026. Describe el significado y los límites de la información para especialistas y coordinador. El [producto](AI_COACH_PRODUCT_DEFINITION.md) define la promesa; el [plan](AI_COACH_IMPLEMENTATION_PLAN.md) es la única fuente de estado, orden, gates por operación y siguiente acción. Conserva IC100, IC101 e IC109, historia causal completa@14, acceso individual e [identidad por ronda](contracts/context/replay-player-match-v1.md); añade [índice temporal parcial y ampliación de originales](contracts/context/replay-player-overview-v1.md), con citas ligadas a exposición y transporte tabular reversible del índice. No clasifica quietud o falta de eventos como error. No modifica schemas de bundles aprobados o elegibilidades factuales; la representación de entrada del coach se versiona por separado.
 
-Jerarquía: la [definición de producto](AI_COACH_PRODUCT_DEFINITION.md) fija la promesa; el [plan de implementación](AI_COACH_IMPLEMENTATION_PLAN.md) mantiene estado y orden; este documento explica el contrato humano; y el [catálogo máquina](../ai_coach/contracts/capability_catalog.json) fija IDs y referencias para software. El [esquema canónico 3.8](canonical-export-schema-v3.8.md) gobierna los bundles actuales. La [auditoría cuantitativa](AI_COACH_MIRAGE_44_DATA_AUDIT_2026-08-27.md) es evidencia fechada, no una fuente de progreso. Si este texto y el JSON divergen, se detiene el consumidor afectado y ambos se corrigen en la misma revisión.
+## Base contractual
 
-## Resultado de la fase
+- [Catálogo máquina](../ai_coach/contracts/capability_catalog.json): IDs estables de capacidades, decisiones, acciones, outcomes, campos y referencias. Las familias del producto no equivalen a agentes ya entrenados.
+- [Bundle canónico 3.8](canonical-export-schema-v3.8.md) y [candidato espacial](canonical-spatial-candidate-v3.9.md): cada uno conserva su versión y alcance. Un candidato no se atribuye a un bundle antiguo.
+- [Contexto factual común](canonical-common-factual-context-v1.md) y [contratos de contexto/replay](contracts/context/README.md): perspectiva, hechos, consulta, citas y representaciones.
+- [Contratos económicos](contracts/economy/README.md) y [contratos de apoyo](contracts/support/README.md): productores, disponibilidad, filtros y limitaciones de cada tarea.
 
-El corpus local contiene 44 bundles Mirage aprobados y 6 exclusiones documentadas. Sirve para diseñar y verificar el contrato, pero `training_allowed=false`: todavía no constituye autorización para entrenar. La implementación existente aporta hechos de replay y algunas derivaciones causales; todavía no existe el pipeline futuro de datasets, especialistas, ranking, perfil histórico ni Evidence Pack.
+El [contrato v1.67 archivado](archive/ai-coach/AI_COACH_CAPABILITY_AND_DATA_CONTRACT_v1.67_2026-10-10.md) conserva las fichas y matrices históricas, sus conteos y sus informes de implementación. No sustituye la evaluación de disponibilidad del instrumento y tarea actuales. Sus flags de falta de datos no se convierten en observaciones positivas por esta reorganización.
 
-El producto se divide sin ambigüedad en tres capas:
+**Deuda de reconciliación R01 del plan:** el catálogo máquina v1.7.0 conserva `LLM explains an approved Evidence Pack and never ranks actions`, `language_model: explanation only` y una secuencia histórica de modelos. Esas políticas no representan la arquitectura vigente; el diseño del especialista de situaciones sigue la definición de producto. Los IDs, campos, contratos de acciones y flags de elegibilidad siguen vigentes. Antes de que un nuevo runtime dependa de la política revisada, se deben localizar consumidores, versionar su reconciliación y verificar compatibilidad. Esta nota no cambia el catálogo, no habilita ranking automático ni levanta gates de entrenamiento o publicación.
 
-1. **Hechos observados:** lo que el jugador razonablemente podía conocer hasta T0, con `availability_tick <= t0_tick`.
-2. **Evaluación:** outcomes futuros y estado oracle, usados sólo para etiquetas, métricas y análisis contrafactual prudente.
-3. **Consejo:** candidatos físicamente válidos, ranking con soporte e incertidumbre y abstención. Un LLM sólo redacta evidencia estructurada; no inventa hechos ni decide por sí solo.
+## Capas de información
 
-## Invariantes causales y de procedencia
+| Capa | Contenido | Uso permitido |
+|---|---|---|
+| Hechos disponibles | Datos propios/aliados, objetivo, acontecimientos e información rival recibida bajo el proxy aprobado, con fuente y disponibilidad hasta T0. | Entrada para interpretar y valorar bajo esa perspectiva. |
+| Derivaciones y estimaciones | Zonas, contactos calculados, recepción sonora, trayectorias, geometría o cálculos con sus hipótesis y alcance. | Se utilizan como tales, sin afirmar percepción subjetiva o exactitud no acreditada. |
+| Hipótesis | Explicaciones contextuales, alternativas, apoyos, contraevidencia y desconocidos. | Interpretación abierta, actualizable; nunca se reescribe como hecho observado. |
+| Acción observada | Lo realizado y reconstruible con procedencia y parámetros. | Ejemplo de comportamiento; no etiqueta automática de buena decisión. |
+| Resultados y observador | Desenlace posterior y estado completo u oculto, identificados por separado. | Targets o evaluación cuando la tarea lo permita, nunca completar su entrada retrospectivamente. |
+| Revisión | Lectura humana o propuesta de modelo, autoría, versión, motivos, alternativas y desacuerdo. | Reutilización o entrenamiento sólo bajo el protocolo y split correspondientes. |
+| Consejo | Alternativas viables y contraste respaldado, con incertidumbre y soporte. | Presentar prioridades o corrección cuando cumpla el contrato de producto. |
 
-- **T0** es el último estado legal anterior a la acción observada, no el instante posterior registrado por comodidad.
-- `observed`, `oracle`, `outcomes` y `perfil_histórico` son particiones distintas. Oracle y outcomes nunca entran como features de T0.
-- El historial permitido termina en T0. Las ventanas posteriores sólo crean etiquetas/outcomes.
-- Todo campo consumido conserva productor, artefacto, ruta JSON, unidad, frecuencia y estado de disponibilidad.
-- Los IDs de jugador, ronda, tick, episodio, decisión, acción y outcome se usan para joins; no son señales predictivas.
-- Cada episodio solapado recibe deduplicación o peso explícito. Los splits se agrupan por match y, cuando exista identidad estable, por jugador.
-- Una recomendación aprendida exige soporte mínimo, solapamiento entre acciones, calibración y prueba humana. Si falla cualquiera, se describe o se abstiene.
-- `NO_OBSERVABLE` significa que una demo no puede probarlo: voz, intención, sonido subjetivamente oído y el futuro contrafactual real no se imputan como verdad.
+El coordinador puede integrar y razonar sobre estas capas, no solamente redactarlas. Debe mantener su separación y no reemplazar evidencia por consenso, prosa o confianza autodeclarada. Los hechos recomputables siguen verificados por código.
 
-## Los dos flujos
+La [entrada individual del replay@1](contracts/context/replay-player-evidence-v1.md)
+mantiene estado/acciones propios, información pública y utilidad propia fuera de
+visión separados de señales ajenas y contexto colectivo condicional. Las citas
+individuales no permiten acceder a frames agregados; una recomendación dependiente
+de comunicación debe declarar esa condición. Descubrir un momento retrospectivo
+no autoriza usar futuro en su juicio causal ni atribuir al protagonista acciones
+que sólo otros controlan. Esta representación no acredita por sí sola calidad,
+entrenamiento o un perfil aprendido; el plan conserva su estado comprobado.
 
-### Flujo 1: evaluación factual de una decisión observada
+El [transporte por estados y cambios](contracts/context/replay-player-transport-v1.md)
+conserva todos los registros con sus modalidades, fechas, precisión e identidades.
+Factorizar repeticiones o referencias opacas no autoriza borrar contexto o
+promover comunicación posible a conocimiento confirmado. Sus bindings quedan
+locales y sus citas visibles resuelven los registros originales. La reversión
+exacta y reducción de bytes no prueban cabida nativa o comprensión del modelo.
 
-`bundle canónico -> reconciliación/eligibilidad -> detector de decisión -> snapshot legal en T0 -> acción observada -> outcomes posteriores -> especialista factual -> Evidence Pack`
+## IC100: reconstruir el máximo conocimiento disponible
 
-Responde “qué ocurrió y qué señales legales había”. Puede puntuar ejecución y riesgo, pero no afirmar que otra acción era mejor sin pasar por el flujo 2.
+La replay completa es fuente para reconstruir información disponible al jugador/equipo en cada corte. La entrada de la IA debe aprovechar su precisión siempre que exista una acción, señal o antecedente que justifique ese conocimiento. La visibilidad directa es una vía de disponibilidad; no es un requisito universal. La incapacidad del modelo para percibir audio o imagen no elimina información que el jugador podía obtener por esas vías.
 
-### Flujo 2: candidatos alternativos y ranking prudente
+Una vista final con últimos informes no representa toda la ronda. La
+[historia completa@14](contracts/context/replay-complete-history-v1.md) conserva
+observaciones admitidas, receptores y snapshots causales de estado/objetivo/
+reloj/utilidad propia; el modo habitual@13se conserva. Recodificar sin pérdida
+una entrada incompleta no recupera lo que el productor descartó. El estado y
+la evaluación de este recorrido permanecen exclusivamente en el plan.
 
-`misma decisión/T0 -> generador de acciones parametrizadas -> filtro físico -> reglas -> modelos por especialista -> estimación de outcome/intervalo/soporte -> ranking común -> abstención o recomendación -> Evidence Pack`
+La regla abarca todas las fuentes pertinentes: estado propio/aliado, visión y contactos, sonido, utilidad, objetivo, recursos, acontecimientos e historia. Humo propio sin visión y CT localizable por sonido son ejemplos expresos, no una lista cerrada. En el segundo caso se puede representar la posición real del CT registrado por Go al instante habilitado, con el alcance de la señal y la atribución comprobados; entregar sólo un origen sonoro no acredita por sí mismo esa representación. Un sonido remoto que localiza un objeto o efecto conserva esa atribución, sin colocar automáticamente a su dueño allí.
 
-El ground truth es compuesto: hechos del replay, resultados posteriores y revisión humana con adjudicación. Una acción alternativa no tiene “resultado verdadero” observado; se estima condicionadamente y se presenta con incertidumbre. Ray tracing sólo resuelve obstrucción geométrica puntual: no define por sí mismo zonas tácticas, rutas, coberturas, exposición, intención ni la decisión correcta.
+Para cada capacidad, el contrato debe explicar qué datos están disponibles, qué reconstrucción o derivación hace el código, fuente/fecha/motivo de disponibilidad, qué conserva como hipótesis y qué no entrega. La representación común debe servir al mapa, las herramientas y los modelos, con las mismas condiciones de conocimiento. Una versión compacta o un mapa discreto conserva acceso a los hechos pertinentes.
 
-## Registro común de decisiones, acciones y outcomes
+La verificación comprueba dos dimensiones: ausencia de información indebida y suficiencia de la información legítima. Incluye positivos sin visión directa, negativos sin fuente que habilite conocimiento, causalidad e invariancia frente al futuro. La evaluación del intérprete usa esa misma base disponible; un fallo de preparación de entrada no se atribuye sin más a capacidad del modelo. Las experiencias y el futuro aprendizaje conservan este criterio, con resultados posteriores separados.
 
-Los 15 tipos `DEC-*`, 51 acciones `ACT-*` con parámetros físicos obligatorios y 18 outcomes `OUT-*` están enumerados en el [contrato máquina](../ai_coach/contracts/capability_catalog.json). El contrato distingue, entre otros, duelo/disparo, peek, posición, trade, entry, utilidad, economía, información, rotación, plant/defuse/retake, riesgo, clutch y perfil.
+La [variante@10 de origen sonoro](contracts/context/replay-available-sound-v1.md) documenta la implementación anterior verificada, no cumplimiento general de IC100. Su reconciliación funcional se registra sólo en el plan. [Aclaración confirmada por el usuario](../outputs/stratai-information-principle-20261020/ENCUADRE.md).
 
-Toda acción alternativa tiene precondiciones concretas. Ejemplos: un peek requiere origen, destino, duración y exposición; una rotación requiere ruta alcanzable y tiempo de viaje; una utilidad requiere tipo, punto de salida, ángulos, fuerza y trayectoria; comprar requiere dinero y reglas de tienda. “Jugar mejor” no es una acción válida.
+La [variante@11 de conocimiento disponible](ai-coach/AI_COACH_REPLAY_AVAILABLE_KNOWLEDGE_v0.1.md) distingue origen sonoro y posición real fechada del jugador atribuible a esa emisión. Usa la misma política compartida en productor y validador; entrega hechos protegidos a los seis adaptadores y al visor, conservando las demás fuentes. La forma válida del paquete no demuestra por sí sola autenticidad nativa o calidad interpretativa: sus comprobaciones se registran en la evidencia del plan.
 
-Los outcomes incluyen daño causado/recibido, kill, supervivencia, trade, tiempo a daño, cambio de exposición, control de mapa, utilidad efectiva, objetivo, ventaja numérica, economía a una/tres rondas, victoria de ronda/partida, espacio proxy y recurrencia/tendencia histórica. Todos declaran horizonte, unidad y si son sólo etiqueta. Ganar una ronda no se trata automáticamente como prueba de corrección de una decisión aislada.
+## Invariantes
 
-## Fichas de capacidad
+1. Perspectiva, instante de corte, fuente, versión e identidad opaca son comunes entre especialistas. Un mismo C4 no se duplica al combinar informes.
+2. Toda entrada causal cumple disponibilidad hasta T0. Futuro, estados cuya disponibilidad para el jugador/equipo no se justifica y suplementos posteriores se conservan aparte. Estar fuera de visión directa no excluye por sí mismo un dato conocido por otra vía admitida.
+3. Unknown no equivale a falso, cero o ausencia física. Un inventario de un muerto no es inventario actual utilizable. Un dato histórico conserva fecha/antigüedad.
+4. Disparo no prueba impacto; lanzamiento no prueba efecto o percepción; proximidad no prueba apoyo efectivo; plantado y ganador no identifican por sí solos causa de victoria.
+5. La información disponible sigue IC100 en todas sus fuentes. Contactos visuales/sonoros y comunicación posible conservan sus modelos, fecha y alcance, identificados como estimación o simulación cuando corresponda. El CT localizable por sonido puede representarse con su posición real al instante habilitado por esa señal. No se presume percepción subjetiva, identidad reconocida o seguimiento actual posterior sin nueva evidencia.
+6. Una secuencia permite estudiar comportamiento y evolución. No acredita intención mental, superioridad de una decisión o desenlace de una acción alternativa no realizada.
+7. Cada hipótesis conserva evidencia pertinente y alternativas cuando existan. Una laguna verdadera no justifica automáticamente abstención global. La ausencia de una intención única probada no impide una explicación compatible.
+8. Cada capacidad mantiene contrato, cobertura, elegibilidad, pruebas y evaluación propios. Una mejora documental o de otro especialista no activa capacidades.
 
-Cada fila hereda estas obligaciones completas: actor indicado y demás jugadores sólo como contexto factual; T0 legal; historial terminado en T0; futuro sólo como etiqueta/outcome; confusores de habilidad, spawn/plan, compañeros, utilidad, economía, política observada y voz/intención no observables; exclusión por warmup, actor sin reconciliar, T0 ausente, fuga futura, mapa sin assets, episodio duplicado sin peso o candidato no verificable. Las métricas comunes son fidelidad factual humana, validez física, métrica agrupada por match, calibración, cobertura/abstención y soporte efectivo por acción. El mínimo prescriptivo estándar es 200 decisiones y 30 matches por acción comparada, ESS >= 100, y una prueba ciega de 100 casos con dos revisores y adjudicación; una familia rara necesita tamaño prerregistrado y 50 casos de desafío. Alta confianza exige campos completos, slice soportado, intervalo calibrado y ausencia de OOD; media usa lenguaje condicional; baja sólo permite descripción. La evidencia al usuario siempre muestra ronda/T0, acción observada, candidato parametrizado, hechos de T0, consecuencias futuras marcadas, soporte/ESS/confianza, referencias al replay y límites.
+## Experiencias para aprendizaje
 
-| ID | Pregunta y comienzo/T0/final | Historia, acción observada y alternativas físicas | Observado / oracle / outcomes | Elegibilidad, método inicial y estado |
-|---|---|---|---|---|
-| `CAP-COMBAT-001` | ¿Fue razonable el duelo y cómo ejecutó disparo, ráfaga, spray, recarga o cambio? Empieza en `DEC-DUEL/SHOOT`; termina al romper contacto o cerrar ventana. | Estado físico/arma/equipo hasta T0; tomar/evitar duelo, parar/continuar/resetear spray, recargar/esperar. | Self 16 Hz, combate, shot-state, ammo, reloj / enemigo oracle sólo etiqueta / daño 2 s, daño recibido 2 s, kill 5 s, supervivencia 10 s, ronda. | Bloquea shot/ammo/T0 ausentes; reglas + frecuencias + regresión, CatBoost challenger; **PARCIAL**. |
-| `CAP-CROSSHAIR-001` | ¿La mira estaba preparada y cuánto costó corregirla? Empieza antes de tiro/contacto; final en daño o ventana. | Ángulos y movimiento previos; mantener, corregir yaw/pitch, detenerse antes de disparar. | View angles, shot-state y proyección de error / enemigo oracle para etiqueta / tiempo a daño, daño, kill. | Bloquea proyección no verificable; reglas geométricas + regresión; **PARCIAL**. |
-| `CAP-MOVEMENT-001` | ¿El movimiento ayudó o degradó la ejecución? Inicio en cambio de velocidad/stance; final al estabilizar o salir del episodio. | Velocidad, dirección, walk/duck y arma; parar, counter-strafe, caminar, agacharse o mantener desplazamiento con magnitud/duración. | Estado 2 Hz/16 Hz, stance, combate / enemigo oracle sólo etiqueta / daño, daño recibido, supervivencia. | Dirección es derivable, 16 Hz de velocidad no está materializada; reglas + regresión temporal; **PARCIAL**. |
-| `CAP-PEEK-001` | ¿Debía asomar, mantener o abandonar y con qué geometría? Inicio `DEC-PEEK`; final al terminar exposición/contacto. | Trayectoria previa, posición, facing, compañeros y utilidad; hold/peek/disengage con origen, destino, duración, ángulo y ruta alcanzable. | Self/team, LOS parcial, facing, clocks / enemigo oracle / daño, kill, supervivencia y exposición. | Bloquea FOV/humo/ruta/exposición no verificados; reglas geométricas + CatBoost; **INSUFICIENTE**. |
-| `CAP-POSITION-001` | ¿Era buena la posición y cuál era una recolocación válida? Inicio al ocupar/cambiar área; final al abandonar o cambiar fase. | Posiciones previas y objetivo; mantener/recolocar/usar cobertura/abrir salida con punto, ruta y tiempo. | Posición, área cruda, team y clocks / oracle enemigo / exposición, control proxy y supervivencia. | Zonas, cobertura, rutas y salidas requieren clasificación; reglas espaciales antes de aprender; **INSUFICIENTE**. |
-| `CAP-TEAM-001` | ¿Mantuvo spacing, conexión y posibilidad de trade? Inicio `DEC-TRADE`; final en trade, desconexión o ventana. | Self/team, alive counts y conexión; conectar, espaciar, seguir, tradear o abortar con distancia/tiempo. | Team states, trade_possible, connection_time, causal trade / oracle sólo evaluación / trade 5 s, daño, supervivencia, ventaja. | Los trades existentes son verificables; alternativas de ruta aún no; reglas + regresión; **PARCIAL_AVANZADO**. |
-| `CAP-ENTRY-001` | ¿El entry fue viable y habilitó al equipo? Inicio `DEC-ENTRY`; final en contacto, espacio/objetivo o muerte. | Estado de equipo, utilidad y objetivo; entrar, esperar apoyo/utilidad, cambiar choke o abortar con ruta y deadline. | Posición/team/utility/clocks / oracle / daño, trade, espacio proxy, objetivo, supervivencia. | Chokes/rutas/espacio necesitan clasificación o derivación; reglas + CatBoost secuencial; **PARCIAL**. |
-| `CAP-UTILITY-001` | ¿La utilidad fue oportuna, físicamente válida y efectiva? Inicio `DEC-UTILITY`; final en detonation/effect window. | Inventario y movimiento previos; lanzar ahora/después, tipo/lineup/objetivo alternativo o guardar con posición, ángulos, fuerza y trayectoria. | Inventario, evento y trayectoria; in-flight parcial / oracle para afectados / efecto, daño, espacio y objetivo. | Evento/trajectory existen; inventario causal e intención táctica son parciales; reglas balísticas + modelos por tipo; **PARCIAL**. |
-| `CAP-ECONOMY-001` | ¿Compra, ahorro o drop eran coherentes con dinero y horizonte? Inicio `DEC-ECONOMY` en freeze; final al cerrar tienda/ronda. | Dinero, equipo y resultados sólo de rondas previas; comprar/eco/force/drop/guardar con cesta legal. | Dinero y economía de equipo / sin oracle necesario / ronda, economía 1/3 rondas, partida. | Falta snapshot causal completo de freeze/inventario; reglas económicas + regresión jerárquica; **PARCIAL_FUERTE**. |
-| `CAP-INFO-001` | ¿Actuó con información razonablemente disponible y suficientemente fresca? Inicio al recibir/perder contacto; final al actuar o caducar. | Contactos previos y edades; mantener, comprobar, comunicar-proxy, reposicionar o no sobreinterpretar. | LOS/contacto parcial, team / oracle sólo para medir error / daño recibido, control y objetivo. | Faltan FOV, humo, last-known e information-age; primero ledger observado; **INSUFICIENTE**. |
-| `CAP-ROTATE-001` | ¿Debía rotar, mantener o fingir y podía llegar a tiempo? Inicio `DEC-ROTATION`; final en destino, reversión o deadline. | Posiciones, objetivo, reloj y contactos legales; hold/rotate/fake/reverse con origen, destino, ruta y ETA. | Posición/team/clocks/objetivo / oracle sólo evaluación / control, objetivo y ronda. | Faltan reachability, route y travel-time; reglas de pathfinding + modelo temporal; **INSUFICIENTE**. |
-| `CAP-OBJECTIVE-001` | ¿Plant, defuse, tap, stick, retake o save eran legalmente viables? Inicio `DEC-PLANT/RETAKE`; final al resolver objetivo/ronda. | C4/kit, alive counts, clocks y trayectoria; plant/defuse/tap/stick/retake/save con sitio, duración, ruta y deadline. | Eventos/estado objetivo, kit, clocks y team / oracle sólo etiqueta / objetivo, supervivencia, ronda, economía. | Sitios/deadlines se deben materializar y verificar; reglas duras + survival model; **PARCIAL**. |
-| `CAP-TIME-001` | ¿La acción respetó relojes y deadlines? Inicio al cambiar fase/deadline; final al vencer o completar. | Historia corta de relojes/posición; acelerar, esperar o abortar con deadline y ETA. | Round/bomb clock y objective state / oracle sólo evaluación / objetivo y ronda. | ETA/rutas faltan; reglas deterministas antes de modelos; **DERIVABLE_TRAS_RUTAS**. |
-| `CAP-ADVANTAGE-001` | ¿La decisión preservó o desperdició ventaja numérica/material? Inicio al cambiar alive/economía; final en próximo cambio o ronda. | Alive counts derivables, equipo y objetivo; aislar, agrupar, tradear, evitar o convertir con spacing/route. | Team/self, combate, economía y clocks / oracle etiqueta / delta numérico, daño, supervivencia, ronda. | Alive counts derivables; causalidad multijugador limitada; reglas + regresión jerárquica; **DERIVABLE**. |
-| `CAP-RISK-001` | ¿El riesgo estaba justificado por recompensa, tiempo y economía? Inicio ante decisión irreversible; final al resolver exposición/objetivo. | Estado T0 y contexto; asumir, reducir, transferir o abandonar riesgo con ruta/deadline. | Campos de especialistas y economía / oracle etiqueta / daño recibido, supervivencia, ronda y economía. | Sólo agrega especialistas elegibles; calibrador/ranker, no señal independiente; **INSUFICIENTE_ESPACIAL**. |
-| `CAP-CLUTCH-001` | ¿La secuencia 1vN fue viable sin usar futuro como entrada? Inicio al quedar clutch; final ronda. | Historial observado desde inicio de clutch; aislar, reposicionar, usar utilidad, objetivo o save con tiempos/rutas. | Self, contactos legales, utilidad, objetivo, clocks / oracle sólo outcome / daño, kill, objetivo, supervivencia, ronda. | Requiere ledger de información y rutas; reglas + modelo temporal sólo con soporte raro; **PARCIAL_RARO**. |
-| `CAP-PROFILE-001` | ¿Qué patrón estable aparece en partidas estrictamente anteriores? Inicio al cerrar una partida; T0 es inicio de la partida evaluada. | Hallazgos/contexto/ejecución de matches previos; practicar, mantener o vigilar un patrón con periodo y umbral. | Sólo registros históricos versionados / nunca oracle del match actual / recurrencia y tendencia. | No existe store histórico ni identidad estable autorizada; estadística jerárquica, sin prescripción hasta revisión; **FALTA_IMPLEMENTAR**. |
+IC109,05/11: las lecturas del usuario son puntos de vista expertos, no etiquetas
+únicas obligatorias. La dirección futura incluye comparar profesionales y
+jugadores de menor nivel bajo contexto, información y recursos comparables.
+Separar comportamiento observado, nivel, resultado y calidad de decisión;
+declarar soporte, selección y límites de estimaciones. Frecuencia y éxito
+observado no identifican por sí solos el efecto de alternativas no realizadas.
+Primero se reparan los datos del ensayo actual; no se autoriza por este acuerdo
+adquisición, entrenamiento o nuevas llamadas API.
 
-El detalle no abreviado de cada ficha —incluidos todos los confusores, exclusiones, umbrales, niveles de confianza, abstenciones y tests— está materializado por capacidad en el JSON y se comprueba con `python -m ai_coach.contracts.validate_contract`.
+La unidad de experiencia debe fijarse por tarea: situación e historia disponibles, perspectiva/T0, acción reconstruible si corresponde, resultados separados, fuentes y versiones, incertidumbre, procedencia y split. Horizonte, granularidad y criterios semánticos se diseñan antes de materializar el dataset dependiente. No se fijan aquí una ventana universal o etiquetas tácticas por coordenadas.
 
-## Matriz de disponibilidad y procedencia
+| Familia de objetivo | De dónde procede | Límite |
+|---|---|---|
+| Evolución observable | Secuencias y acontecimientos posteriores separados de la entrada. | Predecir una entrada posterior no demuestra intención previa. |
+| Comportamiento | Acciones realizadas bajo su contexto disponible. | Imitar no equivale a recomendar la mejor acción. |
+| Interpretación revisada | Casos seleccionados, motivos, alternativas y revisión con procedencia. | Un borrador de otro modelo o asentimiento no se autovalidan. |
+| Comparación de acciones | Alternativas físicamente viables, evidencia, preferencias y estimaciones con soporte. | El futuro alternativo no fue observado; requiere evaluación específica. |
+| Personalización y práctica | Historial anterior y registros de intervención/seguimiento. | Una demo sola no demuestra qué práctica recibió la persona ni su efecto causal. |
 
-Estados válidos: `EXISTE_VERIFICADO`, `DERIVABLE`, `PARCIAL`, `FALTA_EXTRAER`, `REQUIERE_CLASIFICACION` y `NO_OBSERVABLE`. El inventario completo tiene 55 campos: 26 verificados, 3 derivables, 7 parciales, 10 por extraer, 5 por clasificar y 4 no observables.
+Inventariar y deduplicar antes de asignar particiones por partidas. Las ventanas del mismo match no se mezclan entre entrenamiento y evaluación. El número de frames o episodios no es número de partidas independientes. Exposición, ventanas solapadas, jugadores, fecha, patch y mapa se controlan según la tarea. Una reserva usada para ajustar pasa a desarrollo.
 
-| Grupo | Estado | Procedencia verificada o trabajo necesario | Uso permitido ahora |
-|---|---|---|---|
-| Match, participantes, rondas, score | EXISTE_VERIFICADO | `core/*.json`, Go `ExportCanonicalBundle`, Python `CanonicalMatch` | joins, contexto y splits |
-| Posición, view, velocidad 2 Hz, stance, vida/armor, reloj | EXISTE_VERIFICADO | `states/player_states/round_*.jsonl` | hechos T0 con frecuencia declarada |
-| Self/team tactical 16 Hz | EXISTE_VERIFICADO | `states/tactical/observed.jsonl.gz` | posición, facing, vida, arma, utilidad y dinero; respetar `availability_tick` |
-| Enemigo completo | EXISTE_VERIFICADO/ORACLE | `states/tactical/oracle.jsonl.gz` | sólo etiquetas/evaluación |
-| Combate, utilidad, objetivo | EXISTE_VERIFICADO | `events/*.jsonl`; trayectorias de utilidad incluidas | episodios y outcomes |
-| Economía | EXISTE_VERIFICADO/PARCIAL | `derived/economy_*.json`; falta snapshot causal de freeze completo | descripción; no decisión prescriptiva completa |
-| LOS/contacto | PARCIAL | raycast de StratAI; `enemy_los` no aplica de forma demostrada FOV ni humo | geometría auxiliar, nunca “lo vio” |
-| FOV, humo, last-known, edad de información | FALTA_EXTRAER | demoinfocs ofrece base parcial; falta ledger causal propio | bloquea información/peek prescriptivos |
-| Dirección de movimiento, alive counts, espacio proxy | DERIVABLE | diferencias temporales/estado de equipo/futuro aliado etiquetado | derivar con versión y tests |
-| Zona, choke, sitio, cobertura, exposición, salida, ruta | REQUIERE_CLASIFICACION | nav/mesh y callouts no aportan semántica táctica suficiente | bloquea alternativas espaciales |
-| Reachability, path distance, travel time | FALTA_EXTRAER | hace falta grafo navegable y pathfinding versionado | bloquea ETA/rotación |
-| Perfil previo | FALTA_EXTRAER | futuro store con matches estrictamente anteriores | no usar aún |
-| Voz, intención, sonido subjetivo, futuro contrafactual | NO_OBSERVABLE | una demo no lo prueba | declarar limitación; no imputar |
+Guardar experiencias, recuperarlas durante una consulta y entrenar pesos son operaciones distintas. Cada dataset/modelo tiene lineage y versión; un análisis nuevo no actualiza silenciosamente el modelo en producción. Las banderas vigentes de los contratos máquina permanecen efectivas hasta satisfacer el gate correspondiente de la tarea.
 
-## Auditoría espacial y del parser
+## Especialistas y coordinador
 
-### 1. Qué entrega directamente demoinfocs v5.2.0
+La [presentación factual del coach v1](contracts/context/replay-coach-evidence-v1.md)
+define alias de participantes, referencias seleccionables resueltas por código
+y una vista reciente sin pérdida de historia. Los contactos sonoros conservan
+dominio anónimo y fechas; conteos de vivos requieren ledger público completo
+atestado. Esa presentación no aprueba interpretaciones o recomendaciones.
 
-El parser expone ticks/frames y estado del juego; jugadores con posición/punto de ojos, yaw/pitch, vida, armor, dinero, armas, kit, walking/scoped/ducking/blinded/spotted; arma activa y munición; flags de reload/defuse/plant/flash; eventos de disparo, daño, kill, granadas/flash/smoke/fire, bomba, ronda e inventario; proyectiles e infernos. Son hechos del replay, no conceptos tácticos de StratAI.
+La [arquitectura](ai-coach/AI_COACH_MODEL_ARCHITECTURE.md) separa observación común, especialistas, coordinación y explicación, junto a perfil y práctica. El diseño de octubre de 2026 situaba primero la interpretación de situaciones. El [plan canónico](AI_COACH_IMPLEMENTATION_PLAN.md) indica qué capacidad se desarrolla ahora. Economía y mecánica/aim son otros ámbitos acordados. Las necesidades de cada capacidad determinan cómo agrupar los demás ámbitos.
 
-### 2. Qué calcula StratAI hoy
+Los informes intercambiados necesitan hechos utilizados, fuentes y fechas, hipótesis, alternativas/contraevidencia, desconocidos, alcance y versión. El coordinador conserva contradicciones no resueltas y solicita revisión o abstiene el juicio dependiente. Formato válido, coincidencia de citas y acuerdo entre agentes no acreditan verdad semántica. Una sola respuesta al usuario no implica fusión de pesos.
 
-`ParseDemoWithReplay` registra handlers y analizadores; `ExportCanonicalBundle` escribe core, eventos, estados, tactical, engagements, trades, economía, calidad y particiones causales. `MapManager` aporta mesh/nav/callouts y `IsVisible` hace raycast. `BuildTacticalExport` genera observed/oracle; `buildCanonicalCausalPartitions` produce decisiones actuales de peek/trade. El repositorio Python consume artefactos por manifest; Node sólo orquesta `/process-demo` y metadatos.
+## Ground truth y evaluación
 
-Hallazgo crítico: el `enemy_los` causal usa visibilidad geométrica; no hay prueba de que aplique FOV ni oclusión por humo. Existe una heurística con FOV/flash/humo simple, pero no está conectada al stream táctico. Por eso LOS y contacto son `PARCIAL`, no “visibilidad razonable”.
+Los protocolos espaciales humanos v1/v2 siguen invalidados como etiquetas tácticas; se conservan como antecedentes y QA visual. No pueden ingerirse automáticamente por cambiar la arquitectura.
 
-### 3. Qué es derivable sin nueva verdad externa
+Para interpretación se admiten varias lecturas compatibles, preferencia justificada o abstención localizada. Para una corrección de acción se requiere contexto de T0, acción observada y alternativas parametrizadas físicamente viables; revisión puede preferir, declarar equivalencia, rechazar opciones o abstenerse. Razones, desacuerdo, procedencia, rúbrica, exposición y split se registran por separado.
 
-Dirección/aceleración desde posiciones/velocidad, alive counts desde estado de equipo, ventanas de episodio, deadlines simples desde relojes y un proxy de espacio desde posiciones aliadas futuras guardado exclusivamente en outcomes. Toda derivación necesita versión, unidad, test de borde y test de invariancia futura.
+La vía individual acordada en IC101 admite las revisiones del usuario para desarrollo y evaluación asistida. La adjudicación entre expertos y la custodia independiente se reservan al protocolo que las requiera. Para el trabajo vigente, el [plan canónico](AI_COACH_IMPLEMENTATION_PLAN.md) precisa quién evalúa las partidas reservadas y cómo se mide la mejora con el coach autónomo. No usar el mismo modelo generador como única prueba de verdad. Separar métricas de fidelidad factual, suficiencia contextual, alternativas, calidad de interpretación, formato/citas, calibración, coste y latencia.
 
-### 4. Qué exige clasificación táctica propia
+IC101,21/10/2026: el usuario decide continuar con sus propias revisiones y retirar la organización de custodio/dos expertos del trabajo inmediato. Registrar autoría declarada,exposición,fecha,tiempo,razones,alternativas y límites de cada original. T0/T1 ya completados no se repiten o sobrescriben. Un juicio individual no acredita consenso,adjudicación o independencia; unknown/no_recall no demuestra ausencia de exposición. Los dos juicios,reserva y revisor externo quedan circunscritos al diseño de evaluación independiente,si se retoma explícitamente. Causalidad,procedencia y exclusión de información oculta/futura siguen siendo requisitos de cualquier modo.
 
-Jerarquía de zonas, sites/chokes, rutas nominales, cobertura, ángulos de exposición, salidas y roles contextuales. Mesh, nav areas y callouts son insumos; no son esas etiquetas. Deben vivir en assets versionados por mapa, revisados por humanos y con casos positivos/negativos.
+Las probabilidades numéricas necesitan calibración; «posible» o «preferido» no son porcentajes aprendidos. Una recomendación prescriptiva conserva comparación respaldada y alternativas físicamente posibles. Ganar/perder o hacer una kill no bastan para etiquetar el consejo.
 
-### 5. Qué no puede saberse con fiabilidad desde la demo
+Para el MVP puede usarse una preferencia ordinal revisada, con razones y condiciones, sin inventar un delta numérico de valor. Esto no crea un campo runtime ni elimina requisitos de soporte o viabilidad. Los gates experimentales no bastan por sí solos para lanzamiento: el plan exige criterios adicionales por gravedad y capacidad, y no permite compensar contradicciones críticas detectadas con una media favorable.
 
-Lo comunicado por voz, intención, plan mental, qué sonido percibió realmente cada persona y qué habría ocurrido en un futuro alternativo. Sólo pueden aparecer como variables latentes/limitaciones, nunca como hechos.
+## Perfil, memoria y práctica
 
-## Tests y puertas obligatorias
+Perfil personal, memoria conversacional, experiencias reutilizables y parámetros del modelo son registros distintos. La evaluación de una partida sólo puede usar el historial anterior pertinente; la partida actual actualiza el perfil después de cerrarse. Reutilizar demos personales para aprendizaje global requiere finalidad, consentimiento y controles propios.
 
-Cada capacidad exige fixtures positivo, negativo e indisponible; invariancia al futuro; separación oracle; deduplicación; validez física del candidato; y abstención. Además:
+Prioridades, prácticas, oportunidades y seguimiento se diseñan con la [definición del producto](AI_COACH_PRODUCT_DEFINITION.md). Los conceptos pedagógicos no crean nuevos campos máquina por esta revisión. La eficacia de una práctica se evalúa aparte del juicio táctico y de la realización declarada/verificada.
 
-- El contrato JSON debe parsear, tener IDs globalmente únicos y referencias válidas.
-- Un test de mutación posterior a T0 no puede cambiar ninguna feature observada.
-- Quitar FOV/humo/ruta debe volver inelegible la tarea afectada, no rellenarla silenciosamente.
-- Todo candidato rechazado debe registrar la precondición física fallida.
-- Métricas se reportan por match, acción, mapa/side/fase y slice de soporte; nunca sólo por filas.
-- La prueba humana separa fidelidad factual, utilidad, accionabilidad, prudencia y calibración percibida.
+El primer ciclo asistido utiliza una capacidad cuyo soporte se acredite y puede revisarse antes de completar todos los especialistas. Sus datos, comparación, revisión, historial previo y seguimiento tienen criterios de entrada propios. La ejecución local, la ayuda humana y una etiqueta de beta no sustituyen esos requisitos.
 
-## Plan versionado de migración del golden
+## Verificación, corpus y conservación
 
-Este contrato v1 fija el plan, pero no lo ejecuta:
+Aplicar pruebas positivas/negativas/indisponibles, invariancia al futuro y separación de capas, validación física de acciones y trazabilidad de exclusiones. Reportar soporte por partidas y contextos, no sólo filas. Conservar desacuerdos, abstenciones e intentos fallidos.
 
-1. conservar `3.8.0`, su release y `golden-demos-v2` sin cambios como referencia reproducible;
-2. definir una versión canónica nueva sólo cuando estén aprobados los hechos P0, con schema/lineage/validador y release nuevos en el mismo cambio;
-3. hacer dry-run por una demo hacia un directorio nuevo, comparar invariantes y validar rollback;
-4. reprocesar 44/44 una a una únicamente tras autorización, sin sobrescribir el corpus actual;
-5. publicar inventario, hashes, exclusiones, quality gates y compatibilidad de consumidores;
-6. promover el candidato Mirage sólo con Gate 1B y firma humana; hasta entonces `training_allowed=false`.
+Los 44 bundles aprobados mantienen referencia canónica 3.8.0 y sus hashes. Migrar o promover exige su gate explícito, no reinterpretarlos como si contuvieran candidatos nuevos. Toda modificación funcional del parsing, exportación, schema o hechos derivados cumple el [smoke de una demo aprobada](operations/ai-coach-validation.md) tras pruebas y en TEMP nuevo retenido. La reorganización documental no lo ejecuta ni sustituye.
 
-No se intenta recuperar las fuentes borradas de `golden-demos-v2`. La migración cambia la referencia mediante una versión explícita; nunca reinterpretando silenciosamente `3.8.0`.
-
-## Criterio de salida de este contrato
-
-La siguiente fase puede construir datasets y validadores en una ubicación nueva y versionada, pero no entrenar. Para abrir entrenamiento deben estar verdes: procedencia/T0, aislamiento oracle, elegibilidad por tarea, soporte por acción, splits sin fuga, assets espaciales requeridos y protocolo humano. El corpus dorado antiguo conserva linaje técnico, no autorización ni fuente local que haya que recuperar.
+El estado y siguiente acción se consultan exclusivamente en el plan. Este contrato no pone a ejecutar automáticamente las demos descargadas, no levanta gates de entrenamiento y no sustituye una revisión de criterios nuevos por copiar una receta histórica.

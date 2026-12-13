@@ -262,6 +262,10 @@ const replayObjectivePositionTolerance = 1.0
 const objectiveExplosionPositionTolerance = 16.0
 
 func assessObjectiveReplayProjection(replay *models.ReplayData, events []objective.Event, stats *objectiveQualityStats) {
+	if usesCausalObjectiveReplay(replay) {
+		assessCausalObjectiveReplay(replay, events, stats)
+		return
+	}
 	expected, resolutionTicks := expectedObjectiveReplayProjection(events)
 	stats.replayProjectionExpected = len(expected)
 	stats.replayProjectionAvailable = replay != nil

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { parseTacticalRouteState } from '../../../context/TacticalMapContext';
+import { parseTacticalRouteState } from '../context/TacticalMapContext';
 
 const canonicalizeSignalId = (signalId) => {
   if (!signalId) return null;

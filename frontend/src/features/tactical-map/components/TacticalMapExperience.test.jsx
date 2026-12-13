@@ -17,7 +17,7 @@ vi.mock('@tanstack/react-query', async () => ({
   useQuery: mocks.useQuery,
 }));
 vi.mock('../../../auth/useAuth', () => ({ useAuth: mocks.useAuth }));
-vi.mock('../../../context/TacticalMapContext', () => ({
+vi.mock('../context/TacticalMapContext', () => ({
   useTacticalMapState: mocks.useTacticalMapState,
 }));
 vi.mock('../hooks/useTacticalExperienceData', () => ({
@@ -34,8 +34,8 @@ vi.mock('./TacticalPresencePanel', () => ({ default: () => <div /> }));
 vi.mock('./TacticalToolbar', () => ({ default: () => <div /> }));
 vi.mock('./TacticalUtilityPanel', () => ({ default: () => <div /> }));
 vi.mock('./TacticalZonePanel', () => ({ default: () => <div /> }));
-vi.mock('../../../components/TacticalMap/TacticalInsightsPanel', () => ({ default: () => <div /> }));
-vi.mock('../../../components/TacticalMap/TacticalIntro', () => ({ default: () => null }));
+vi.mock('./TacticalInsightsPanel', () => ({ default: () => <div /> }));
+vi.mock('./TacticalIntro', () => ({ default: () => null }));
 
 const createMapContext = (currentMap) => ({
   state: {

@@ -76,7 +76,9 @@ func runPythonBundleValidator(
 	if err != nil {
 		return validatorReceipt{}, &publicationError{Kind: "contract_validation", Cause: err}
 	}
-	timeout := durationFromEnv("CANONICAL_VALIDATOR_TIMEOUT_SECONDS", 180*time.Second)
+	// Validation reads the complete bundle. A 30-round matchmaking replay can
+	// take several minutes here after parsing and export have already finished.
+	timeout := durationFromEnv("CANONICAL_VALIDATOR_TIMEOUT_SECONDS", 10*time.Minute)
 	validationContext, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	args := append(append([]string{}, prefixArgs...), script, stagedDir, "--match-id", matchID, "--checksum", checksum)

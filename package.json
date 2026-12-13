@@ -2,26 +2,37 @@
   "name": "stratai",
   "private": true,
   "scripts": {
-    "start:all": "concurrently \"npm run backend\" \"npm run frontend\"",
-    "start:all:with-demos": "concurrently \"npm run backend\" \"npm run node-service\" \"npm run go-service\" \"npm run frontend\"",
+    "start:all": "npm run check:services -- --before-start && concurrently --kill-others \"npm run backend\" \"npm run node-service\" \"npm run go-service\" \"npm run frontend\"",
+    "check:services": "node scripts/check-demo-services.cjs",
     "backend": ".\\backend\\venv\\Scripts\\python.exe -m uvicorn backend.app.main:app --reload",
     "node-service": "node backend/node-service/index.js",
     "go-service": "cd backend/go-service && go run main.go",
     "frontend": "npm --prefix frontend start",
     "build:frontend": "npm --prefix frontend run build",
+    "check:docs": "node scripts/check-docs.mjs",
     "test:frontend": "npm --prefix frontend test",
     "test:node": "npm --prefix backend/node-service test",
+    "test:replay-development": "node --test --test-isolation=none scripts/replay-development.test.mjs",
+    "materialize:replay-development": "node scripts/replay-development.mjs",
+    "test:replay-experiences": "node --test --test-isolation=none scripts/replay-experience-selection.test.mjs scripts/replay-experiences.test.mjs",
+    "materialize:replay-experiences": "node scripts/replay-experiences.mjs",
+    "review:replay": ".\\backend\\venv\\Scripts\\python.exe -m ai_coach.datasets.replay_review_sessions",
+    "review:replay:serve": ".\\backend\\venv\\Scripts\\python.exe -m ai_coach.datasets.replay_review_server",
+    "test:review-replay": "node --test --test-isolation=none scripts/replay-review-map.test.mjs scripts/replay-review-template.test.mjs scripts/replay-review-portable.test.mjs",
     "test:go": "cd backend/go-service && go test ./...",
     "test:python": ".\\backend\\venv\\Scripts\\python.exe -m pytest backend/tests",
     "lint:python": ".\\backend\\venv\\Scripts\\python.exe -m ruff check backend/app backend/tests --select E9,F63,F7,F82",
     "test:all": "npm run test:frontend && npm run test:node && npm run test:go && npm run test:python",
-    "check:all": "npm run lint:python && npm run test:all && npm run build:frontend"
+    "check:all": "npm run lint:python && npm run test:all && npm run build:frontend",
+    "prepare:coach": ".\\backend\\venv\\Scripts\\python.exe -m ai_coach.coaching",
+    "prepare:coach:cut": ".\\backend\\venv\\Scripts\\python.exe -m scripts.prepare_personal_coach_cut",
+    "test:coach-projection": "node --test --test-isolation=none scripts/replay-player-context.test.mjs"
   },
   "dependencies": {
     "dotenv": "^17.2.3"
   },
   "devDependencies": {
-    "concurrently": "^9.2.1",
+    "concurrently": "^9.2.5",
     "playwright": "^1.61.1"
   }
 }

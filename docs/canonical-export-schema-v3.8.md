@@ -67,6 +67,17 @@ corresponde, tamaño, número de registros y SHA-256 de cada artefacto. Los
 consumidores no deben descubrir archivos legacy ni inferir artefactos fuera
 del catálogo.
 
+### Interrupción de una desactivación de C4
+
+En `events/objective_events.jsonl`, un `bomb_defuse_abort` procedente del
+callback de la demo lleva `source=demoinfocs_event`. El parser también puede
+observar la interrupción al cierre de un frame si la misma C4 sigue activa,
+conserva la referencia al mismo jugador y tanto la bomba como el jugador
+pasan de estar desactivando a dejar de hacerlo entre frames consecutivos.
+Esa fila lleva `source=game_state_snapshot`, el tick observado y el intento
+del jugador. Su posición queda sin determinar. La desactivación completada
+y la explosión conservan sus propios eventos terminales.
+
 ## Particiones causales
 
 Las cinco particiones son físicamente distintas y tienen una fila por

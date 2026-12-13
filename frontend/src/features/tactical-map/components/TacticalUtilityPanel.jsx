@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { X } from 'lucide-react';
-import GrenadeImage from '../../../components/TacticalMap/GrenadeImage';
-import { formatCalloutName } from '../../../components/TacticalMap/tacticalPresentation';
+import GrenadeImage from './GrenadeImage';
+import { formatCalloutName } from '../domain/tacticalPresentation';
 import { filterGrenadeClusters } from '../../../utils/tacticalFilters';
 
 const TYPE_CONFIG = {

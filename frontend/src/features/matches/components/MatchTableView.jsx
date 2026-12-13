@@ -2,14 +2,15 @@
 // Compact table view for matches
 import React from 'react';
 import { Eye, Trophy, Skull } from 'lucide-react';
+import { getPlayedDate, UNKNOWN_MATCH_DATE } from '../matchDate';
 
 const MatchTableView = ({ games, getPlayerStats, onViewDetails }) => {
 
 
   // Format date nicely
   const formatDate = (dateStr) => {
-    if (!dateStr) return '-';
-    const date = new Date(dateStr);
+    const date = getPlayedDate(dateStr);
+    if (!date) return UNKNOWN_MATCH_DATE;
     const today = new Date();
     const yesterday = new Date(today);
     yesterday.setDate(yesterday.getDate() - 1);

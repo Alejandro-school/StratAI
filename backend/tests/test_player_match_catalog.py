@@ -1,7 +1,11 @@
 import asyncio
 import json
+import sqlite3
+from contextlib import closing
+from unittest.mock import AsyncMock
 
 from backend.app.auth.dependencies import SteamUser
+from backend.app.matches import steam_imports
 from backend.app.matches.player_match_catalog import (
     clear_player_match_cache,
     list_player_matches,
@@ -102,13 +106,6 @@ def _create_match(
     )
 
 
-class _ForbiddenRedis:
-    def __getattr__(self, name):
-        raise AssertionError(
-            f"Redis must not determine canonical match visibility: {name}"
-        )
-
-
 def _original_handler(handler):
     return getattr(handler, "__wrapped__", handler)
 
@@ -137,8 +134,22 @@ def test_history_dashboard_and_performance_share_canonical_matches(
         t_score=13,
     )
     clear_player_match_cache()
+    _create_match(
+        exports_path,
+        "faceit-local",
+        played_at="2026-07-26T14:00:00Z",
+        user_team="T",
+        winner="t",
+        ct_score=9,
+        t_score=13,
+    )
+    imported_ids = frozenset({"sharecode-one", "sharecode-two"})
+    assert list_player_matches(USER_STEAM_ID, exports_path, frozenset()) == ()
+    assert list_player_matches("another-account", exports_path, imported_ids) == ()
+
+    account_imports = AsyncMock(return_value=imported_ids)
     monkeypatch.setattr(dashboard, "EXPORTS_PATH", exports_path)
-    monkeypatch.setattr(dashboard, "redis", _ForbiddenRedis())
+    monkeypatch.setattr(dashboard, "get_imported_matches", account_imports)
     monkeypatch.setattr(performance_aggregator, "EXPORTS_PATH", exports_path)
     user = SteamUser(steam_id=USER_STEAM_ID)
 
@@ -148,7 +159,8 @@ def test_history_dashboard_and_performance_share_canonical_matches(
     dashboard_stats = asyncio.run(
         _original_handler(dashboard.get_dashboard_stats)(None, user=user)
     )
-    performance = performance_aggregator.build_performance_overview(USER_STEAM_ID)
+    performance = performance_aggregator.build_performance_overview(USER_STEAM_ID, imported_ids)
+    assert all(call.args == (USER_STEAM_ID,) for call in account_imports.await_args_list)
 
     expected_ids = {"sharecode-one", "sharecode-two"}
     assert {match["match_id"] for match in history["matches"]} == expected_ids
@@ -173,7 +185,8 @@ def test_player_perspective_and_manifest_cache_invalidation(tmp_path):
     )
     clear_player_match_cache()
 
-    first_result = list_player_matches(USER_STEAM_ID, exports_path)
+    imported_ids = frozenset({"first", "second"})
+    first_result = list_player_matches(USER_STEAM_ID, exports_path, imported_ids)
     assert len(first_result) == 1
     assert first_result[0].result == "W"
     assert (first_result[0].team_score, first_result[0].opponent_score) == (13, 7)
@@ -187,9 +200,43 @@ def test_player_perspective_and_manifest_cache_invalidation(tmp_path):
         ct_score=9,
         t_score=13,
     )
-    refreshed = list_player_matches(USER_STEAM_ID, exports_path)
+    refreshed = list_player_matches(USER_STEAM_ID, exports_path, imported_ids)
 
     assert len(refreshed) == 2
     t_side_match = next(match for match in refreshed if match.match_id == "second")
     assert t_side_match.result == "W"
     assert (t_side_match.team_score, t_side_match.opponent_score) == (13, 9)
+    reduced = list_player_matches(USER_STEAM_ID, exports_path, frozenset({"first"}))
+    assert [match.match_id for match in reduced] == ["first"]
+
+
+def test_list_and_detail_use_the_same_owned_date_when_export_has_none(tmp_path, monkeypatch):
+    root = tmp_path / "exports"
+    database = tmp_path / "steam_imports.sqlite3"
+    monkeypatch.setattr(steam_imports, "IMPORTS_DATABASE", database)
+    monkeypatch.setattr(steam_imports, "PIPELINE_NAMESPACE", "active")
+    redis = AsyncMock()
+    redis.zrange.return_value = []
+    monkeypatch.setattr(steam_imports, "redis", redis)
+    monkeypatch.setattr(dashboard, "EXPORTS_PATH", root)
+    monkeypatch.setattr(dashboard, "_load_player_profiles", AsyncMock(return_value={}))
+    user = SteamUser(steam_id=USER_STEAM_ID)
+    with closing(sqlite3.connect(database)) as db:
+        db.execute("CREATE TABLE steam_imports (namespace TEXT, steam_id TEXT, match_id TEXT, match_date TEXT)")
+        for match_id, canonical, confirmed in (
+            ("legacy", None, "2026-07-14T20:01:02.000Z"),
+            ("invalid-export-date", "unavailable", "2026-06-02T10:00:00.000Z"),
+            ("new", "2026-08-03T11:00:00Z", "2026-07-01T10:00:00.000Z"),
+            ("unknown", None, None),
+        ):
+            _create_match(root, match_id, played_at=canonical, user_team="CT", winner="ct", ct_score=13, t_score=8)
+            db.execute("INSERT INTO steam_imports VALUES (?, ?, ?, ?)", ("active", USER_STEAM_ID, match_id, confirmed))
+        db.execute("INSERT INTO steam_imports VALUES ('other', ?, 'unknown', '2020-01-01T00:00:00Z')", (USER_STEAM_ID,))
+        db.commit()
+    response = asyncio.run(_original_handler(dashboard.get_processed_demos)(None, user=user))
+    expected = [("new", "2026-08-03T11:00:00Z"), ("legacy", "2026-07-14T20:01:02.000Z"),
+                ("invalid-export-date", "2026-06-02T10:00:00.000Z"), ("unknown", "")]
+    assert [(row["match_id"], row["match_date"]) for row in response["matches"]] == expected
+    for match_id, date in expected:
+        detail = asyncio.run(_original_handler(dashboard.get_match_details)(None, "match_" + match_id, user=user))
+        assert detail["metadata"]["date"] == date

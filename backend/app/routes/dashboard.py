@@ -3,14 +3,11 @@
 # -------------------------------
 # Rutas para el dashboard del frontend (stats, mapas, granadas, etc.)
 #
-# OPTIMIZATION (2026-01-08): 
-# This file now uses pre-calculated user aggregate files for O(1) lookups
-# instead of O(n) folder scanning. See utils/user_aggregates.py for details.
+# Tactical aggregates are checked against the Steam matches imported by the session user.
 
 import asyncio
 import json
 import logging
-import os
 from collections.abc import Mapping
 from typing import Any
 
@@ -20,11 +17,10 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
 from ..auth.dependencies import SteamUser, require_steam_user
+from ..auth.match_access import require_match_access
 from ..config import PIPELINE_NAMESPACE, REDIS_URL, STEAM_API_KEY
 from ..matches.canonical_repository import (
     CanonicalMatch,
-    find_canonical_match,
-    iter_canonical_matches,
     thaw_json,
 )
 from ..matches.combat_web_projection import project_combat, reaction_averages
@@ -39,6 +35,7 @@ from ..matches.player_match_catalog import (
     clear_player_match_cache,
     list_player_matches,
 )
+from ..matches.steam_imports import get_confirmed_match_date, get_imported_matches
 from ..middleware.rate_limit import get_rate_limiter
 from ..middleware.security import sanitize_match_id
 from ..tactical.movement_contract import normalize_movement_contract
@@ -51,9 +48,7 @@ from ..utils.maps import (
 )
 from ..utils.user_aggregates import (
     EXPORTS_PATH,
-    is_user_map_data_fresh,
-    load_user_map_data,
-    user_has_map_data,
+    load_imported_map_data,
 )
 
 router = APIRouter()
@@ -485,6 +480,7 @@ async def get_processed_demos(
         list_player_matches,
         user.steam_id,
         EXPORTS_PATH,
+        await get_imported_matches(user.steam_id),
     )
     return {"matches": [_project_match_list_item(match) for match in matches]}
 
@@ -541,24 +537,14 @@ async def get_match_details(
     
     logging.info(f"[get-match-details] Buscando detalles de {match_id} para {steam_id_str}")
 
-    match_export = find_canonical_match(EXPORTS_PATH, match_id)
-    if match_export is None:
-        logging.warning(f"[get-match-details] Carpeta no encontrada: {match_id}")
-        raise HTTPException(status_code=404, detail="Partida no encontrada.")
+    match_export = await require_match_access(match_id, user, EXPORTS_PATH)
     match_folder = str(match_export.directory)
 
     try:
         metadata = project_match_metadata(match_export)
+        if not metadata["date"]:
+            metadata["date"] = await get_confirmed_match_date(steam_id_str, match_export.match_id)
         players_data = project_player_summary(match_export)
-
-        # Ownership validation: verify the authenticated user is a player in this match
-        players = players_data.get("players", [])
-        user_in_match = any(
-            str(p.get("steam_id", "")) == steam_id_str for p in players
-        )
-        if not user_in_match:
-            logging.warning(f"[get-match-details] User {steam_id_str} not in match {match_id}")
-            raise HTTPException(status_code=403, detail="No tienes acceso a esta partida.")
 
         reaction_averages = load_match_reaction_averages(match_folder)
         
@@ -657,6 +643,7 @@ async def get_dashboard_stats(
         list_player_matches,
         steam_id,
         EXPORTS_PATH,
+        await get_imported_matches(steam_id),
     )
 
     matches_data = []
@@ -863,6 +850,12 @@ ZONE_MAPPING = {
     "CTSpawn": "ct-spawn", "BackSite": "ct-spawn", "CTMid": "ct-spawn", "CT-Spawn": "ct-spawn"
 }
 
+async def _imported_map_matches(steam_id: str, map_name: str) -> tuple[PlayerMatch, ...]:
+    imported_ids = await get_imported_matches(steam_id)
+    matches = await asyncio.to_thread(list_player_matches, steam_id, EXPORTS_PATH, imported_ids)
+    return tuple(match for match in matches if match.metadata.get("map_name") == map_name)
+
+
 @router.get("/steam/get-map-zone-stats")
 async def get_map_zone_stats(
     request: Request,
@@ -873,6 +866,7 @@ async def get_map_zone_stats(
     Endpoint for map zone statistics with side split (T/CT).
     """
     steam_id_str = user.steam_id
+    map_matches = await _imported_map_matches(steam_id_str, map_name)
     logging.info(f"[map-zone-stats] Request for sid={steam_id_str}, map={map_name}")
     
     zone_ids = ["site-a", "site-b", "mid", "long-a", "b-tunnels", "catwalk", "t-spawn", "ct-spawn"]
@@ -883,58 +877,49 @@ async def get_map_zone_stats(
     # {zid: {"t": {...}, "ct": {...}, "combined": {...}}}
     zone_stats = {zid: {"t": empty_side_stats(), "ct": empty_side_stats(), "combined": empty_side_stats()} for zid in zone_ids}
     
-    exports_path = os.path.join(os.path.dirname(__file__), "..", "..", "data", "exports")
     matches_analyzed = 0
     
-    if os.path.exists(exports_path):
-        for match_export in iter_canonical_matches(exports_path):
-            folder_name = match_export.directory.name
-            meta = project_match_metadata(match_export)
-            if meta.get("map_name") != map_name:
-                continue
+    for match in map_matches:
+        match_export = match.export
+        folder_name = match_export.directory.name
+        try:
+            combat_data = project_combat(match_export)
+            for round_item in combat_data.get("rounds", []):
+                    for duel in round_item.get("duels", []):
+                        attacker = duel.get("attacker", {})
+                        victims = duel.get("victims", [])
+                        outcome = duel.get("outcome", "")
 
-            players = project_player_summary(match_export).get("players", [])
-            if not any(str(player.get("steam_id")) == steam_id_str for player in players):
-                continue
+                        # User is attacker
+                        if str(attacker.get("steam_id")) == steam_id_str:
+                            zid = ZONE_MAPPING.get(attacker.get("map_area", ""))
+                            team = attacker.get("team", "").lower()
+                            if zid and zid in zone_stats and team in ["t", "ct"]:
+                                if outcome == "kill":
+                                    zone_stats[zid][team]["kills"] += 1
+                                    zone_stats[zid]["combined"]["kills"] += 1
+                                    zone_stats[zid][team]["duels_won"] += 1
+                                    zone_stats[zid]["combined"]["duels_won"] += 1
+                                elif outcome == "damage":
+                                    zone_stats[zid][team]["duels_won"] += 1
+                                    zone_stats[zid]["combined"]["duels_won"] += 1
 
-            try:
-                combat_data = project_combat(match_export)
-                for round_item in combat_data.get("rounds", []):
-                        for duel in round_item.get("duels", []):
-                            attacker = duel.get("attacker", {})
-                            victims = duel.get("victims", [])
-                            outcome = duel.get("outcome", "")
-                            
-                            # User is attacker
-                            if str(attacker.get("steam_id")) == steam_id_str:
-                                zid = ZONE_MAPPING.get(attacker.get("map_area", ""))
-                                team = attacker.get("team", "").lower()
+                        # User is victim
+                        for vic in victims:
+                            if str(vic.get("steam_id")) == steam_id_str:
+                                zid = ZONE_MAPPING.get(vic.get("map_area", ""))
+                                team = vic.get("team", "").lower()
                                 if zid and zid in zone_stats and team in ["t", "ct"]:
-                                    if outcome == "kill":
-                                        zone_stats[zid][team]["kills"] += 1
-                                        zone_stats[zid]["combined"]["kills"] += 1
-                                        zone_stats[zid][team]["duels_won"] += 1
-                                        zone_stats[zid]["combined"]["duels_won"] += 1
-                                    elif outcome == "damage":
-                                        zone_stats[zid][team]["duels_won"] += 1
-                                        zone_stats[zid]["combined"]["duels_won"] += 1
+                                    if vic.get("health_after", 0) == 0:
+                                        zone_stats[zid][team]["deaths"] += 1
+                                        zone_stats[zid]["combined"]["deaths"] += 1
+                                    zone_stats[zid][team]["duels_lost"] += 1
+                                    zone_stats[zid]["combined"]["duels_lost"] += 1
+            matches_analyzed += 1
+        except Exception as e:
+            logging.error(f"[map-zone-stats] Error in match {folder_name}: {e}")
+            continue
 
-                            # User is victim
-                            for vic in victims:
-                                if str(vic.get("steam_id")) == steam_id_str:
-                                    zid = ZONE_MAPPING.get(vic.get("map_area", ""))
-                                    team = vic.get("team", "").lower()
-                                    if zid and zid in zone_stats and team in ["t", "ct"]:
-                                        if vic.get("health_after", 0) == 0:
-                                            zone_stats[zid][team]["deaths"] += 1
-                                            zone_stats[zid]["combined"]["deaths"] += 1
-                                        zone_stats[zid][team]["duels_lost"] += 1
-                                        zone_stats[zid]["combined"]["duels_lost"] += 1
-                matches_analyzed += 1
-            except Exception as e:
-                logging.error(f"[map-zone-stats] Error in match {folder_name}: {e}")
-                continue
-    
     # Calculate derived stats
     final_zones = {}
     for zid, sides in zone_stats.items():
@@ -982,40 +967,26 @@ async def get_callout_stats(
     """
     Granular per-callout statistics with full data: K/D, win rates, weapons, context, etc.
     
-    OPTIMIZATION (2026-01-08):
-    - Now reads from pre-calculated data/users/{steam_id}/maps/{map_name}.json
-    - O(1) file lookup instead of O(n) folder scanning
+    Reuses a saved map aggregate when its sources match the imported games.
     """
     steam_id_str = user.steam_id
+    map_matches = await _imported_map_matches(steam_id_str, map_name)
     logging.info(f"[callout-stats] Request for sid={steam_id_str}, map={map_name}")
     
-    # ==========================================================================
-    # FAST PATH: Try to load from pre-calculated map aggregate file (O(1))
-    # ==========================================================================
-    if (
-        user_has_map_data(steam_id_str, map_name)
-        and await asyncio.to_thread(
-            is_user_map_data_fresh,
-            steam_id_str,
-            map_name,
-        )
-    ):
-        logging.info(f"[callout-stats] Using pre-calculated map data for {steam_id_str}/{map_name}")
-        map_data = await asyncio.to_thread(load_user_map_data, steam_id_str, map_name)
-        
-        if map_data:
-            return {
-                "callouts": map_data.get("callout_stats", {}),
-                "heatmap_data": map_data.get("heatmap_data", []),
-                "matches_analyzed": map_data.get("matches_analyzed", 0),
-                "map_name": map_name,
-                "side_stats": map_data.get("side_stats", {})
-            }
-    
+    map_data = await asyncio.to_thread(load_imported_map_data, steam_id_str, map_name, map_matches)
+    if map_data:
+        return {
+            "callouts": map_data.get("callout_stats", {}),
+            "heatmap_data": map_data.get("heatmap_data", []),
+            "matches_analyzed": map_data.get("matches_analyzed", 0),
+            "map_name": map_name,
+            "side_stats": map_data.get("side_stats", {})
+        }
+
     # ==========================================================================
     # FALLBACK: ProyecciÃ³n canÃ³nica bajo demanda si no existe agregado.
     # ==========================================================================
-    logging.info(f"[callout-stats] Fallback to folder scanning for {steam_id_str}/{map_name}")
+    logging.info(f"[callout-stats] Computing stats from imported matches for {steam_id_str}/{map_name}")
     
 
     # Init stats with full structure
@@ -1028,7 +999,6 @@ async def get_callout_stats(
         "T": {"kills": 0, "deaths": 0, "headshots": 0, "adr_sum": 0, "adr_count": 0}
     }
     
-    exports_path = os.path.join(os.path.dirname(__file__), "..", "..", "data", "exports")
     
     def init_callout():
         return {
@@ -1050,27 +1020,15 @@ async def get_callout_stats(
             "flash_deaths": 0, "total_deaths_for_flash": 0
         }
     
-    if not os.path.exists(exports_path):
+    if not map_matches:
         return {"callouts": {}, "heatmap_data": [], "matches_analyzed": 0, "map_name": map_name}
     
     matches_analyzed = 0
     
-    for match_export in iter_canonical_matches(exports_path):
-        meta = project_match_metadata(match_export)
-        if meta.get("map_name") != map_name:
-            continue
-
-        player_summary = None
+    for match in map_matches:
+        match_export = match.export
+        player_summary = match.player
         try:
-            players = project_player_summary(match_export).get("players", [])
-            for player in players:
-                if str(player.get("steam_id")) == steam_id_str:
-                    player_summary = player
-                    break
-            
-            if not player_summary:
-                continue
-                
             # Collect ADR from summary (if available)
             # Note: We rely on players_summary for ADR as it handles round counting per side correctly
             if "ct_adr" in player_summary:
@@ -1421,191 +1379,166 @@ async def get_aggregate_grenades(
     """
     Aggregate grenade statistics across all matches for a map.
     
-    OPTIMIZATION (2026-01-08):
-    - Now reads from pre-calculated data/users/{steam_id}/maps/{map_name}.json
-    - O(1) file lookup instead of O(n) folder scanning
+    Reuses a saved map aggregate when its sources match the imported games.
     """
     steam_id_str = user.steam_id
+    map_matches = await _imported_map_matches(steam_id_str, map_name)
     logging.info(f"[aggregate-grenades] Request for sid={steam_id_str}, map={map_name}")
     
-    # ==========================================================================
-    # FAST PATH: Try to load from pre-calculated map aggregate file (O(1))
-    # ==========================================================================
-    if (
-        user_has_map_data(steam_id_str, map_name)
-        and await asyncio.to_thread(
-            is_user_map_data_fresh,
-            steam_id_str,
-            map_name,
-        )
-    ):
-        logging.info(f"[aggregate-grenades] Using pre-calculated map data for {steam_id_str}/{map_name}")
-        map_data = await asyncio.to_thread(load_user_map_data, steam_id_str, map_name)
-        
-        if map_data and "grenades" in map_data:
-            grenades = map_data["grenades"]
-            raw_by_type = grenades.get("by_type", {})
-            
-            # Process each grenade type: cluster and compute stats (same as fallback)
-            result_by_type = {}
-            for g_type, positions in raw_by_type.items():
-                if not positions:
-                    result_by_type[g_type] = []
-                    continue
-                
-                # Cluster positions using the same function as fallback
-                clusters = cluster_grenade_positions(positions)
-                
-                # Process each cluster to add all required fields
-                for c in clusters:
-                    # Aggregate cluster stats from raw positions
-                    raw_positions = c.get("positions", [])
-                    c["total_damage"] = sum(p.get("damage_dealt", 0) for p in raw_positions)
-                    c["avg_damage"] = round(c["total_damage"] / len(raw_positions), 1) if raw_positions else 0
-                    c["total_blinded"] = sum(p.get("enemies_blinded", 0) for p in raw_positions)
-                    c["avg_blinded"] = round(c["total_blinded"] / len(raw_positions), 2) if raw_positions else 0
-                    
-                    # Calculate avg_z for multi-level maps
-                    z_values = [p.get("end_z", 0) for p in raw_positions if p.get("end_z", 0) != 0]
-                    c["avg_z"] = round(sum(z_values) / len(z_values), 1) if z_values else None
-                    c["areas"] = list(set(
-                        normalize_grenade_area(p.get("land_area", ""), map_name)
-                        for p in raw_positions
-                        if p.get("land_area")
-                    ))
-                    c["level"] = resolve_cluster_level(map_name, c["avg_z"], c["areas"])
+    map_data = await asyncio.to_thread(load_imported_map_data, steam_id_str, map_name, map_matches)
+    if map_data and "grenades" in map_data:
+        grenades = map_data["grenades"]
+        raw_by_type = grenades.get("by_type", {})
 
-                    # Convert cluster center to radar coordinates
-                    radar_map_name = resolve_radar_map_name_by_level(map_name, c["avg_z"], c["level"])
-                    radar = game_to_radar_percent(c["game_x"], c["game_y"], radar_map_name)
-                    c["x"] = radar["x"] if radar else 50
-                    c["y"] = radar["y"] if radar else 50
-                    
-                    # Build trajectories from raw positions
-                    trajectories = []
-                    used_trajectories = set()
-                    
-                    for i, p in enumerate(raw_positions):
-                        if i in used_trajectories:
+        # Process each grenade type: cluster and compute stats (same as fallback)
+        result_by_type = {}
+        for g_type, positions in raw_by_type.items():
+            if not positions:
+                result_by_type[g_type] = []
+                continue
+
+            # Cluster positions using the same function as fallback
+            clusters = cluster_grenade_positions(positions)
+
+            # Process each cluster to add all required fields
+            for c in clusters:
+                # Aggregate cluster stats from raw positions
+                raw_positions = c.get("positions", [])
+                c["total_damage"] = sum(p.get("damage_dealt", 0) for p in raw_positions)
+                c["avg_damage"] = round(c["total_damage"] / len(raw_positions), 1) if raw_positions else 0
+                c["total_blinded"] = sum(p.get("enemies_blinded", 0) for p in raw_positions)
+                c["avg_blinded"] = round(c["total_blinded"] / len(raw_positions), 2) if raw_positions else 0
+
+                # Calculate avg_z for multi-level maps
+                z_values = [p.get("end_z", 0) for p in raw_positions if p.get("end_z", 0) != 0]
+                c["avg_z"] = round(sum(z_values) / len(z_values), 1) if z_values else None
+                c["areas"] = list(set(
+                    normalize_grenade_area(p.get("land_area", ""), map_name)
+                    for p in raw_positions
+                    if p.get("land_area")
+                ))
+                c["level"] = resolve_cluster_level(map_name, c["avg_z"], c["areas"])
+
+                # Convert cluster center to radar coordinates
+                radar_map_name = resolve_radar_map_name_by_level(map_name, c["avg_z"], c["level"])
+                radar = game_to_radar_percent(c["game_x"], c["game_y"], radar_map_name)
+                c["x"] = radar["x"] if radar else 50
+                c["y"] = radar["y"] if radar else 50
+
+                # Build trajectories from raw positions
+                trajectories = []
+                used_trajectories = set()
+
+                for i, p in enumerate(raw_positions):
+                    if i in used_trajectories:
+                        continue
+
+                    end_x = p.get("end_x", 0)
+                    end_y = p.get("end_y", 0)
+
+                    if end_x == 0 and end_y == 0:
+                        continue
+
+                    # Group similar trajectories
+                    traj_group = [p]
+                    for j, other in enumerate(raw_positions):
+                        if j == i or j in used_trajectories:
                             continue
-                        
-                        end_x = p.get("end_x", 0)
-                        end_y = p.get("end_y", 0)
-                        
-                        if end_x == 0 and end_y == 0:
-                            continue
-                        
-                        # Group similar trajectories
-                        traj_group = [p]
-                        for j, other in enumerate(raw_positions):
-                            if j == i or j in used_trajectories:
-                                continue
-                            other_end_x = other.get("end_x", 0)
-                            other_end_y = other.get("end_y", 0)
-                            dist = ((end_x - other_end_x) ** 2 + (end_y - other_end_y) ** 2) ** 0.5
-                            if dist < 100:
-                                traj_group.append(other)
-                                used_trajectories.add(j)
-                        
-                        used_trajectories.add(i)
-                        
-                        # Average end position and convert to radar
-                        avg_end_x = sum(t.get("end_x", 0) for t in traj_group) / len(traj_group)
-                        avg_end_y = sum(t.get("end_y", 0) for t in traj_group) / len(traj_group)
-                        
-                        end_radar = game_to_radar_percent(avg_end_x, avg_end_y, radar_map_name)
-                        
-                        trajectories.append({
-                            "x1": c["x"],
-                            "y1": c["y"],
-                            "x2": end_radar["x"] if end_radar else c["x"],
-                            "y2": end_radar["y"] if end_radar else c["y"],
-                            "count": len(traj_group),
-                            "damage": sum(t.get("damage_dealt", 0) for t in traj_group),
-                            "land_area": traj_group[0].get("land_area", "") if traj_group else ""
-                        })
-                    
-                    # Sort by count and keep top 5
-                    trajectories.sort(key=lambda t: t["count"], reverse=True)
-                    c["trajectories"] = trajectories[:5]
-                    
-                    # Remove raw positions to reduce response size
-                    if "positions" in c:
-                        del c["positions"]
-                
-                result_by_type[g_type] = clusters
-            
-            return {
-                "by_type": result_by_type,
-                "summary": grenades.get("summary", {}),
-                "insights": grenades.get("insights", []),
-                "matches_analyzed": map_data.get("matches_analyzed", 0),
-                "map_name": map_name
-            }
+                        other_end_x = other.get("end_x", 0)
+                        other_end_y = other.get("end_y", 0)
+                        dist = ((end_x - other_end_x) ** 2 + (end_y - other_end_y) ** 2) ** 0.5
+                        if dist < 100:
+                            traj_group.append(other)
+                            used_trajectories.add(j)
 
+                    used_trajectories.add(i)
 
-    
+                    # Average end position and convert to radar
+                    avg_end_x = sum(t.get("end_x", 0) for t in traj_group) / len(traj_group)
+                    avg_end_y = sum(t.get("end_y", 0) for t in traj_group) / len(traj_group)
+
+                    end_radar = game_to_radar_percent(avg_end_x, avg_end_y, radar_map_name)
+
+                    trajectories.append({
+                        "x1": c["x"],
+                        "y1": c["y"],
+                        "x2": end_radar["x"] if end_radar else c["x"],
+                        "y2": end_radar["y"] if end_radar else c["y"],
+                        "count": len(traj_group),
+                        "damage": sum(t.get("damage_dealt", 0) for t in traj_group),
+                        "land_area": traj_group[0].get("land_area", "") if traj_group else ""
+                    })
+
+                # Sort by count and keep top 5
+                trajectories.sort(key=lambda t: t["count"], reverse=True)
+                c["trajectories"] = trajectories[:5]
+
+                # Remove raw positions to reduce response size
+                if "positions" in c:
+                    del c["positions"]
+
+            result_by_type[g_type] = clusters
+
+        return {
+            "by_type": result_by_type,
+            "summary": grenades.get("summary", {}),
+            "insights": grenades.get("insights", []),
+            "matches_analyzed": map_data.get("matches_analyzed", 0),
+            "map_name": map_name
+        }
+
     # ==========================================================================
     # FALLBACK: ProyecciÃ³n canÃ³nica bajo demanda si no existe agregado.
     # ==========================================================================
-    logging.info(f"[aggregate-grenades] Fallback to folder scanning for {steam_id_str}/{map_name}")
+    logging.info(f"[aggregate-grenades] Computing stats from imported matches for {steam_id_str}/{map_name}")
     
     grenade_positions = {"smoke": [], "flash": [], "he": [], "molotov": []}
-    exports_path = os.path.join(os.path.dirname(__file__), "..", "..", "data", "exports")
     matches_analyzed = 0
 
     
-    if os.path.exists(exports_path):
-        for match_export in iter_canonical_matches(exports_path):
-            meta = project_match_metadata(match_export)
-            if meta.get("map_name") != map_name:
-                continue
+    for match in map_matches:
+        match_export = match.export
+        try:
+            g_data = project_utility(match_export)
+            for r_item in g_data.get("rounds", []):
+                for event in r_item.get("events", []):
+                    if str(event.get("thrower_steam_id")) == steam_id_str:
+                                g_type = event.get("type", "").lower()
+                                # Normalize types
+                                if g_type == "flashbang":
+                                    g_type = "flash"
+                                if g_type == "smoke grenade":
+                                    g_type = "smoke"
+                                if g_type == "he grenade":
+                                    g_type = "he"
+                                if g_type == "incendiary grenade":
+                                    g_type = "molotov"
 
-            players = project_player_summary(match_export).get("players", [])
-            if not any(str(player.get("steam_id")) == steam_id_str for player in players):
-                continue
-            
-            try:
-                g_data = project_utility(match_export)
-                for r_item in g_data.get("rounds", []):
-                    for event in r_item.get("events", []):
-                        if str(event.get("thrower_steam_id")) == steam_id_str:
-                                    g_type = event.get("type", "").lower()
-                                    # Normalize types
-                                    if g_type == "flashbang":
-                                        g_type = "flash"
-                                    if g_type == "smoke grenade":
-                                        g_type = "smoke"
-                                    if g_type == "he grenade":
-                                        g_type = "he"
-                                    if g_type == "incendiary grenade":
-                                        g_type = "molotov"
-                                    
-                                    if g_type in grenade_positions:
-                                        sp = event.get("start_position", {})
-                                        ep = event.get("end_position", {})
-                                        if sp:
-                                            grenade_positions[g_type].append({
-                                                "game_x": sp.get("x", 0),
-                                                "game_y": sp.get("y", 0),
-                                                "end_x": ep.get("x", 0),
-                                                "end_y": ep.get("y", 0),
-                                                "end_z": ep.get("z", 0),  # Z coordinate for level filtering
-                                                "side": event.get("thrower_side", "unknown"),
-                                                "land_area": normalize_grenade_area(event.get("land_area", ""), map_name),
-                                                # NEW: Extract full stats
-                                                "damage_dealt": event.get("damage_dealt", 0),
-                                                "enemies_blinded": event.get("enemies_blinded", 0),
-                                                "allies_blinded": event.get("allies_blinded", 0),
+                                if g_type in grenade_positions:
+                                    sp = event.get("start_position", {})
+                                    ep = event.get("end_position", {})
+                                    if sp:
+                                        grenade_positions[g_type].append({
+                                            "game_x": sp.get("x", 0),
+                                            "game_y": sp.get("y", 0),
+                                            "end_x": ep.get("x", 0),
+                                            "end_y": ep.get("y", 0),
+                                            "end_z": ep.get("z", 0),  # Z coordinate for level filtering
+                                            "side": event.get("thrower_side", "unknown"),
+                                            "land_area": normalize_grenade_area(event.get("land_area", ""), map_name),
+                                            # NEW: Extract full stats
+                                            "damage_dealt": event.get("damage_dealt", 0),
+                                            "enemies_blinded": event.get("enemies_blinded", 0),
+                                            "allies_blinded": event.get("allies_blinded", 0),
 
-                                                "duration": event.get("duration", 0),
-                                                "extinguished": event.get("extinguished", False),
-                                                "kills": event.get("kills", 0)
-                                            })
-            except Exception as exc:
-                logging.warning("[aggregate-grenades] Error leyendo utilidad canÃ³nica: %s", exc)
-            matches_analyzed += 1
-            
+                                            "duration": event.get("duration", 0),
+                                            "extinguished": event.get("extinguished", False),
+                                            "kills": event.get("kills", 0)
+                                        })
+        except Exception as exc:
+            logging.warning("[aggregate-grenades] Error leyendo utilidad canÃ³nica: %s", exc)
+        matches_analyzed += 1
+
     # Build summary stats from canonical utility events.
     summary = {
         "smoke": {"thrown": 0},
@@ -1772,10 +1705,7 @@ async def get_movement_stats(
     """
     Movement analysis for the Hybrid Flow + Heatmap visualization.
     
-    OPTIMIZATION (2026-01-08):
-    - Now reads from pre-calculated data/users/{steam_id}/maps/{map_name}.json
-    - O(1) file lookup instead of O(n) folder scanning
-    - Evita materializar estados completos de todas las partidas.
+    Reuses a saved map aggregate when its sources match the imported games.
     
     Procesa estados canÃ³nicos por ronda para extraer:
     - Heatmap grid: Position density across 20x20 grid cells
@@ -1783,43 +1713,28 @@ async def get_movement_stats(
     - Metrics: Time-to-site, position frequency, etc.
     """
     steam_id_str = user.steam_id
+    map_matches = await _imported_map_matches(steam_id_str, map_name)
     logging.info(f"[movement-stats] Request for sid={steam_id_str}, map={map_name}")
     
-    # ==========================================================================
-    # FAST PATH: Try to load from pre-calculated map aggregate file (O(1))
-    # ==========================================================================
-    if (
-        user_has_map_data(steam_id_str, map_name)
-        and await asyncio.to_thread(
-            is_user_map_data_fresh,
-            steam_id_str,
+    map_data = await asyncio.to_thread(load_imported_map_data, steam_id_str, map_name, map_matches)
+    if map_data and "movement" in map_data:
+        normalized_movement = normalize_movement_contract(
+            map_data["movement"],
             map_name,
+            map_data.get("callout_stats"),
         )
-    ):
-        logging.info(f"[movement-stats] Using pre-calculated map data for {steam_id_str}/{map_name}")
-        map_data = await asyncio.to_thread(load_user_map_data, steam_id_str, map_name)
-        
-        if map_data and "movement" in map_data:
-            normalized_movement = normalize_movement_contract(
-                map_data["movement"],
-                map_name,
-                map_data.get("callout_stats"),
-            )
-            
-            return {
-                **normalized_movement,
-                "matches_analyzed": map_data.get("matches_analyzed", 0),
-                "map_name": map_name
-            }
 
+        return {
+            **normalized_movement,
+            "matches_analyzed": map_data.get("matches_analyzed", 0),
+            "map_name": map_name
+        }
 
-    
     # ==========================================================================
     # FALLBACK: Estados canÃ³nicos por ronda si no existe agregado.
     # ==========================================================================
-    logging.info(f"[movement-stats] Fallback to folder scanning for {steam_id_str}/{map_name}")
+    logging.info(f"[movement-stats] Computing stats from imported matches for {steam_id_str}/{map_name}")
     
-    exports_path = os.path.join(os.path.dirname(__file__), "..", "..", "data", "exports")
     
     # Grid configuration (20x20 = 400 cells)
     GRID_SIZE = 20
@@ -1834,19 +1749,12 @@ async def get_movement_stats(
     matches_analyzed = 0
     total_rounds = 0
     
-    if not os.path.exists(exports_path):
+    if not map_matches:
         return _empty_movement_response(map_name)
 
     
-    for match_export in iter_canonical_matches(exports_path):
-        meta = project_match_metadata(match_export)
-        if meta.get("map_name") != map_name:
-            continue
-
-        players = project_player_summary(match_export).get("players", [])
-        if not any(str(player.get("steam_id")) == steam_id_str for player in players):
-            continue
-
+    for match in map_matches:
+        match_export = match.export
         try:
             for round_num, states in match_export.iter_player_state_rounds(steam_id_str):
                 total_rounds += 1
@@ -2195,7 +2103,9 @@ def _stream_match_replay(match: CanonicalMatch):
 
 
 @router.get("/match/{match_id}/replay")
-async def get_match_replay(match_id: str) -> StreamingResponse:
+async def get_match_replay(
+    match_id: str, user: SteamUser = Depends(require_steam_user),
+) -> StreamingResponse:
     """
     Endpoint para obtener datos de replay 2D de una partida.
     
@@ -2203,8 +2113,8 @@ async def get_match_replay(match_id: str) -> StreamingResponse:
     """
     logging.info(f"[get-match-replay] Fetching replay data for {match_id}")
     
-    match_export = find_canonical_match(EXPORTS_PATH, match_id)
-    if match_export is None or not match_export.replay_index():
+    match_export = await require_match_access(match_id, user, EXPORTS_PATH)
+    if not match_export.replay_index():
         raise HTTPException(status_code=404, detail="Replay data not found for this match")
     return StreamingResponse(
         _stream_match_replay(match_export),
@@ -2213,7 +2123,9 @@ async def get_match_replay(match_id: str) -> StreamingResponse:
 
 
 @router.get("/match/{match_id}/replay/metadata")
-async def get_match_replay_metadata(match_id: str) -> dict:
+async def get_match_replay_metadata(
+    match_id: str, user: SteamUser = Depends(require_steam_user),
+) -> dict:
     """
     Endpoint para obtener solo los metadatos del replay (carga instantánea).
     
@@ -2221,9 +2133,7 @@ async def get_match_replay_metadata(match_id: str) -> dict:
     """
     logging.info(f"[get-match-replay-metadata] Fetching metadata for {match_id}")
     
-    match_export = find_canonical_match(EXPORTS_PATH, match_id)
-    if match_export is None:
-        raise HTTPException(status_code=404, detail="Replay data not found for this match")
+    match_export = await require_match_access(match_id, user, EXPORTS_PATH)
     canonical_index = thaw_json(match_export.replay_index())
     if not canonical_index:
         raise HTTPException(status_code=404, detail="Replay data not found for this match")
@@ -2248,7 +2158,9 @@ async def get_match_replay_metadata(match_id: str) -> dict:
 
 
 @router.get("/match/{match_id}/replay/round/{round_num}")
-async def get_match_replay_round(match_id: str, round_num: int) -> dict:
+async def get_match_replay_round(
+    match_id: str, round_num: int, user: SteamUser = Depends(require_steam_user),
+) -> dict:
     """
     Endpoint para obtener los datos de una ronda específica (carga lazy).
     
@@ -2256,9 +2168,7 @@ async def get_match_replay_round(match_id: str, round_num: int) -> dict:
     """
     logging.info(f"[get-match-replay-round] Fetching round {round_num} for {match_id}")
     
-    match_export = find_canonical_match(EXPORTS_PATH, match_id)
-    if match_export is None:
-        raise HTTPException(status_code=404, detail="Replay data not found for this match")
+    match_export = await require_match_access(match_id, user, EXPORTS_PATH)
     try:
         round_data = thaw_json(match_export.replay_round(round_num))
         if not round_data:

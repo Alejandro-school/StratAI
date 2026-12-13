@@ -1,0 +1,35 @@
+.rr-internal { border-block: 1px solid var(--rr-border); margin-bottom: 8px; line-height: 1.45 }
+.rr-internal summary { cursor: pointer; padding: 10px 4px; font-weight: 650 }
+.rr-internal summary::marker, .rr-internal summary:hover { color: var(--rr-accent) }
+.rr-internal summary small { margin-left: 12px; color: var(--rr-muted); font-weight: 400 }
+.rr-internal :is(summary, button):focus-visible { outline: 2px solid #fff; outline-offset: 2px }
+.rr-internal > p { margin: 0 4px 10px; color: var(--rr-muted); font-size: 13px }
+.rr-internal > [role="status"] { color: #ffbf5b }
+.rr-internal table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px }
+.rr-internal :is(th, td) { padding: 10px 8px; vertical-align: top; text-align: left; overflow-wrap: anywhere }
+.rr-internal th { background: #101926; color: var(--rr-muted); font-weight: 600 }
+.rr-internal th:first-child { width: 112px }
+.rr-internal th:nth-child(2) { width: 64px }
+.rr-internal th:nth-child(3) { width: 116px }
+.rr-internal th:nth-child(5) { width: 24% }
+.rr-internal th:last-child { width: 90px }
+.rr-internal tbody tr { border-top: 1px solid var(--rr-border) }
+.rr-internal tbody tr:focus-within { background: #0c1522 }
+.rr-internal td p { margin: 0 }
+.rr-internal td ul { color: var(--rr-muted); padding-left: 16px; margin: 6px 0 0 }
+.rr-internal button {
+  min-height: 44px; width: 96px; padding: 4px; font: inherit; font-weight: 650; font-variant-numeric: tabular-nums;
+  background: #101926; color: var(--rr-accent); cursor: pointer; border: 1px solid var(--rr-border); border-radius: 6px;
+}
+.rr-internal button small { display: block; color: var(--rr-muted); font-weight: 400 }
+.rr-internal button:enabled:hover { background: #112e40; border-color: var(--rr-accent) }
+.rr-internal button:disabled { color: var(--rr-muted); cursor: default }
+@media (max-width: 850px) {
+  .rr-internal summary { min-height: 44px }
+  .rr-internal thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  .rr-internal :is(table, tbody) { display: block }
+  .rr-internal tbody tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 4px }
+  .rr-internal td { display: block; min-width: 0; padding: 0 }
+  .rr-internal td:nth-child(3), .rr-internal td:nth-child(4), .rr-internal td:nth-child(5) { grid-column: 1 / -1 }
+  .rr-internal td::before { content: attr(data-label); display: block; font-size: 12px; color: var(--rr-muted); margin-bottom: 3px }
+}

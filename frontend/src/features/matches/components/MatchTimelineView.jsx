@@ -1,75 +1,32 @@
 // frontend/src/features/matches/components/MatchTimelineView.jsx
-// Timeline view with cards - simplified without date grouping when dates are missing
 import React, { useMemo } from 'react';
 import MatchCard from './MatchCard';
-import { Calendar, Gamepad2 } from 'lucide-react';
+import { Calendar } from 'lucide-react';
+import { getPlayedDate, UNKNOWN_MATCH_DATE } from '../matchDate';
 
 const MatchTimelineView = ({ games, getPlayerStats, onViewDetails }) => {
-  // Check if we have valid dates
-  const hasValidDates = useMemo(() => {
-    return games.some(game => {
-      const date = game.match_date ? new Date(game.match_date) : null;
-      return date && !isNaN(date.getTime());
-    });
-  }, [games]);
-
-  // Group games by date only if we have valid dates
   const groupedGames = useMemo(() => {
-    if (!hasValidDates) {
-      // No valid dates - return all games in one group
-      return [{
-        label: `${games.length} partidas analizadas`,
-        date: new Date(),
-        games: games,
-        isAllMatches: true
-      }];
-    }
-
-    const groups = {};
-    
+    const groups = new Map();
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
     games.forEach(game => {
-      const dateStr = game.match_date;
-      const date = dateStr ? new Date(dateStr) : null;
-      const isValidDate = date && !isNaN(date.getTime());
-      
-      const today = new Date();
-      const yesterday = new Date(today);
-      yesterday.setDate(yesterday.getDate() - 1);
-      
-      let dateKey;
-      let dateLabel;
-      
-      if (!isValidDate) {
-        dateKey = 'unknown';
-        dateLabel = 'Otras partidas';
-      } else if (date.toDateString() === today.toDateString()) {
-        dateKey = 'today';
-        dateLabel = 'Hoy';
-      } else if (date.toDateString() === yesterday.toDateString()) {
-        dateKey = 'yesterday';
-        dateLabel = 'Ayer';
-      } else {
-        dateKey = date.toDateString();
-        dateLabel = date.toLocaleDateString('es-ES', { 
-          weekday: 'long', 
-          day: 'numeric', 
-          month: 'long' 
-        });
-        dateLabel = dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1);
+      const date = getPlayedDate(game.match_date);
+      const key = date?.toDateString() ?? 'unknown';
+      if (!groups.has(key)) {
+        let label = UNKNOWN_MATCH_DATE;
+        if (key === today.toDateString()) label = 'Hoy';
+        else if (key === yesterday.toDateString()) label = 'Ayer';
+        else if (date) {
+          const formatted = date.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+          label = formatted.charAt(0).toUpperCase() + formatted.slice(1);
+        }
+        groups.set(key, { key, label, games: [] });
       }
-      
-      if (!groups[dateKey]) {
-        groups[dateKey] = {
-          label: dateLabel,
-          date: isValidDate ? date : new Date(0),
-          games: []
-        };
-      }
-      groups[dateKey].games.push(game);
+      groups.get(key).games.push(game);
     });
-    
-    return Object.values(groups).sort((a, b) => b.date - a.date);
-  }, [games, hasValidDates]);
+    return Array.from(groups.values());
+  }, [games]);
 
   if (games.length === 0) {
     return (
@@ -84,20 +41,14 @@ const MatchTimelineView = ({ games, getPlayerStats, onViewDetails }) => {
   return (
     <div className="match-timeline">
       {groupedGames.map((group, groupIdx) => (
-        <div key={group.label} className="timeline-group">
+        <div key={group.key} className="timeline-group">
           {/* Date/count separator */}
           <div className="timeline-date-separator">
             <div className="date-line" />
             <div className="date-badge">
-              {group.isAllMatches ? (
-                <Gamepad2 size={14} />
-              ) : (
-                <Calendar size={14} />
-              )}
+              <Calendar size={14} />
               <span>{group.label}</span>
-              {!group.isAllMatches && (
-                <span className="games-count">{group.games.length} partidas</span>
-              )}
+              <span className="games-count">{group.games.length} {group.games.length === 1 ? 'partida' : 'partidas'}</span>
             </div>
             <div className="date-line" />
           </div>

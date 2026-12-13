@@ -113,6 +113,9 @@ TRUSTED_HOSTS = [
 # =============================================================================
 SESSION_COOKIE_NAME = "session"
 SESSION_MAX_AGE = int(os.getenv("SESSION_MAX_AGE", "604800"))  # 7 days default
+SESSION_ABSOLUTE_MAX_AGE = int(os.getenv("SESSION_ABSOLUTE_MAX_AGE", "604800"))
+if SESSION_MAX_AGE < 1 or SESSION_ABSOLUTE_MAX_AGE < 1:
+    raise RuntimeError("Session lifetimes must be positive")
 SESSION_SAME_SITE = "lax"
 SESSION_HTTPS_ONLY = IS_PRODUCTION  # True in production, False in dev
 SESSION_COOKIE_HTTPONLY = True
@@ -123,7 +126,6 @@ SESSION_COOKIE_HTTPONLY = True
 REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379")
 NODE_SERVICE_URL = os.getenv("NODE_SERVICE_URL", "http://localhost:4000")
 PIPELINE_NAMESPACE = os.getenv("PIPELINE_NAMESPACE", "stratai:v2")
-PIPELINE_V2_ENABLED = os.getenv("PIPELINE_V2_ENABLED", "true").lower() == "true"
 
 # =============================================================================
 # RATE LIMITING

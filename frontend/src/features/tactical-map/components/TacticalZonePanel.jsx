@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { AlertTriangle, Crosshair, ShieldCheck, Sparkles, X } from 'lucide-react';
-import { formatCalloutName } from '../../../components/TacticalMap/tacticalPresentation';
+import { formatCalloutName } from '../domain/tacticalPresentation';
 
 const numberFormatter = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
 

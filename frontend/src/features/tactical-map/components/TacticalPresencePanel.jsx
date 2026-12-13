@@ -1,6 +1,6 @@
 import React from 'react';
 import { Eye, MapPinned, Route, SlidersHorizontal } from 'lucide-react';
-import { formatCalloutName } from '../../../components/TacticalMap/tacticalPresentation';
+import { formatCalloutName } from '../domain/tacticalPresentation';
 
 const integerFormatter = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 0 });
 const percentFormatter = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });

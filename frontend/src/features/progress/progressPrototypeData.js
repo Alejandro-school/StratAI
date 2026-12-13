@@ -1,4 +1,4 @@
-import { getMissionPoints, getNextWeeklyReset, getWeeklyScore } from './progressModel';
+import { getNextWeeklyReset, getWeeklyScore } from './progressModel';
 import { createLeaderboard } from './progressLeagueData';
 
 const PRIMARY_MISSION = {
@@ -178,5 +178,3 @@ export const getNextRankGap = (data) => {
   const next = data.leaderboard.find((entry) => entry.rank === data.user.rank - 1);
   return Math.max((next?.points ?? 0) - data.user.points, 0);
 };
-
-export const getMissionDisplayPoints = (mission) => getMissionPoints(mission);

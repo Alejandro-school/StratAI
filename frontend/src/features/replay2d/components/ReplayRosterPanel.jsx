@@ -1,4 +1,5 @@
 import { Skull } from "lucide-react";
+import { describeReplayPlace } from "../domain/replayPlaces";
 import {
   buildPlayerLoadout,
   describePlayerLoadout,
@@ -78,7 +79,29 @@ const PlayerVitals = ({ player, health, armor }) => (
   </span>
 );
 
+function playerLocation(player) {
+  if (!player.alive) return null;
+  const area = player.last_nav_area;
+  // Keep the demo's last recorded area distinct from a resolved map location.
+  if (player.knowledge === "own_team_snapshot" && player.place?.status === "unavailable"
+    && area?.source === "canonical.player_states" && typeof area.name === "string" && area.name.trim()
+    && Number.isFinite(area.observation_tick) && Number.isFinite(area.availability_tick)
+    && area.observation_tick <= area.availability_tick && area.availability_tick <= player.availability_tick) {
+    return `${area.name} · demo`;
+  }
+  return describeReplayPlace(player.place);
+}
+
 const PlayerRow = ({ player, selected, number, onSelect }) => {
+  const placeDescription = playerLocation(player);
+  if (["confirmed_visual_contact", "calculated_visual_contact"].includes(player.knowledge)) return (
+    <button type="button" className={`r2-player-row ${player.team.toLowerCase()} ${selected ? "selected" : ""}`}
+      aria-label={`${player.name}, ${player.knowledge === "calculated_visual_contact" ? "contacto estimado" : "contacto visual"}; recursos desconocidos. ${placeDescription || ""}`} aria-pressed={selected}
+      onClick={() => onSelect(playerIdentity(player))}>
+      <span className="r2-player-identity"><strong>{player.name}</strong><small>{player.knowledge === "calculated_visual_contact" ? "Contacto estimado" : "Contacto visual"} · recursos desconocidos</small>
+        {placeDescription && <small className="r2-player-place">{placeDescription}</small>}</span>
+    </button>
+  );
   const health = Math.max(0, player.health || 0);
   const armor = Math.max(0, player.armor || 0);
   const money = MONEY_FORMAT.format(Number(player.money || 0));
@@ -89,12 +112,13 @@ const PlayerRow = ({ player, selected, number, onSelect }) => {
       className={`r2-player-row ${player.team.toLowerCase()} ${!player.alive ? "dead" : ""} ${selected ? "selected" : ""}`}
       onClick={() => onSelect(playerIdentity(player))}
       aria-pressed={selected}
-      aria-label={`${player.name}, ${health} de vida, ${armor} de armadura, $${money}. ${loadoutDescription}`}
+      aria-label={`${player.name}, ${health} de vida, ${armor} de armadura, $${money}. ${loadoutDescription}. ${placeDescription || ""}`}
       title={loadoutDescription}
     >
       <PlayerVitals player={player} health={health} armor={armor} />
       <span className="r2-player-identity">
         <strong title={player.name}><i>{number}</i>{player.name || "Jugador"}</strong>
+        {placeDescription && <small className="r2-player-place" title={placeDescription}>{placeDescription}</small>}
         <small>
           <span className="r2-player-money">${money}</span>
           {player.has_defuse_kit && (
@@ -114,17 +138,18 @@ const TeamBlock = ({ team, players, score, focusPlayerId, onSelect }) => (
   <section className={`r2-team-block ${team.toLowerCase()}`}>
     <header>
       <div>
-        <strong>Team {team === "CT" ? "A" : "B"}</strong>
+        <strong>{score === null ? `Equipo ${team}` : team === "CT" ? "Team A" : "Team B"}</strong>
         <small>{team === "CT" ? "Counter-Terrorists" : "Terrorists"}</small>
       </div>
       <b>{score}</b>
     </header>
+    {score === null && players.length === 0 && <span className="r2-empty-roster">Sin jugadores visibles en este instante</span>}
     <div className="r2-player-list">
       {players.map((player, index) => (
         <PlayerRow
           key={playerIdentity(player)}
           player={player}
-          number={index + 1}
+          number={player.display_number || index + 1}
           selected={playerIdentity(player) === String(focusPlayerId)}
           onSelect={onSelect}
         />

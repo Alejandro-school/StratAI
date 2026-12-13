@@ -1987,6 +1987,11 @@ func buildCanonicalObjectiveEvents(
 		if objectiveEventPriority(left.Type) != objectiveEventPriority(right.Type) {
 			return objectiveEventPriority(left.Type) < objectiveEventPriority(right.Type)
 		}
+		// A player can release use and another can start within the same tick.
+		// Their recorded order determines which attempt owns the abort.
+		if left.Type == objective.EventDefuseStart || left.Type == objective.EventDefuseAbort {
+			return left.Sequence < right.Sequence
+		}
 		if left.Actor.SteamID != right.Actor.SteamID {
 			return left.Actor.SteamID < right.Actor.SteamID
 		}
@@ -2119,10 +2124,8 @@ func objectiveEventPriority(eventType objective.EventType) int {
 		return 4
 	case objective.EventPlant:
 		return 5
-	case objective.EventDefuseStart:
+	case objective.EventDefuseStart, objective.EventDefuseAbort:
 		return 6
-	case objective.EventDefuseAbort:
-		return 7
 	case objective.EventDefuse:
 		return 8
 	case objective.EventExplode:
