@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const net = require('node:net');
 const { createRequire } = require('node:module');
 const dotenv = require('dotenv');
 
@@ -26,7 +27,21 @@ function effectiveSettings(env) {
   };
 }
 
+async function checkFrontendPort(port = 3000) {
+  const server = net.createServer();
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(port, '0.0.0.0', () => server.close(resolve));
+  }).catch(error => {
+    if (error.code === 'EADDRINUSE') {
+      throw new Error(`El puerto ${port} ya está en uso. Si ya iniciaste StratAI, abre http://localhost:${port}.`);
+    }
+    throw error;
+  });
+}
+
 async function check() {
+  if (process.argv.includes('--before-start')) await checkFrontendPort();
   const backendEnv = { ...readEnv(path.join(root, 'backend/.env')), ...process.env };
   const nodeEnv = {
     ...readEnv(path.join(root, 'backend/.env')),
@@ -73,4 +88,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { effectiveSettings };
+module.exports = { checkFrontendPort, effectiveSettings };

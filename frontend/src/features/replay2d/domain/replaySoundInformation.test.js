@@ -16,6 +16,43 @@ const fixture=()=>{
 };
 
 describe('estimated spatial sound information',()=>{
+  it.each([
+    ['Flashbang.Explode', 'flashbang_detonation'],
+    ['Flashbang.ExplodeDistant', 'flashbang_detonation'],
+    ['Flashbang.Bounce', 'grenade_bounce'],
+    ['SmokeGrenade.Bounce', 'grenade_bounce'],
+    ['Flashbang.Throw', undefined],
+    ['Base.Footstep', undefined],
+  ])('describes the admitted native sound %s in the player knowledge projection', (name, cue) => {
+    const round = fixture();
+    const profile = catalog.events.find(entry => entry.event === name);
+    Object.assign(round.sound_information.emissions[0], {
+      profile: profile.event, family: profile.family, native_sound_hash: profile.hash,
+      radius_units: profile.radius_units, radius_basis: profile.radius_basis, emitter_side: 'unknown',
+    });
+    const project = options => createReplaySoundInformationProjector(round, 'T', 'de_anubis', options)(100);
+    const observation = project({completeHistory: true, availableKnowledge: true}).observations[0];
+    expect(observation).toMatchObject({status: 'estimated_possible_reception', source_side: 'unknown'});
+    expect(observation.sound_cue).toBe(cue);
+    expect(observation.sound_cue_basis).toBe(cue ? 'native_profile_estimate' : undefined);
+    const historical = project({availableKnowledge: true}).observations[0];
+    expect(historical).not.toHaveProperty('sound_cue');
+    expect(historical).not.toHaveProperty('sound_cue_basis');
+    expect(project({availablePositions: true}).observations[0]).not.toHaveProperty('sound_cue');
+  });
+  it('retains every admitted sound in complete mode while keeping possible reception and hiding identities',()=>{
+    const round=fixture();
+    const emission=structuredClone(round.sound_information.emissions[0]);emission.id='sound-emission:2';emission.tick=101;emission.availability_tick=101;
+    const observation={...round.sound_information.observations[0],id:'sound-observation:2',emission_id:emission.id,tick:101,availability_tick:101};
+    round.sound_information.emissions.push(emission);round.sound_information.observations.push(observation);
+    const normal=createReplaySoundInformationProjector(round,'T','de_mirage')(101);
+    const complete=createReplaySoundInformationProjector(round,'T','de_mirage',{completeHistory:true})(101);
+    expect(normal.observations).toHaveLength(1);expect(complete.observations).toHaveLength(2);
+    expect(complete.by_player[0].individual_signal_ids).toEqual(['sound-observation:1','sound-observation:2']);
+    expect(complete.observations[0].status).toBe('estimated_possible_reception');
+    expect(JSON.stringify(complete)).not.toContain('emitter_id');
+    expect(createReplaySoundInformationProjector(round,'T','de_mirage',{completeHistory:true})(100).observations).toHaveLength(1);
+  });
   it('keeps the native side as an estimate, strips hidden identities/points, and shares possibly with dead teammates',()=>{
     const view=createReplaySoundInformationProjector(fixture(),'T','de_mirage')(100);
     expect(view.observations).toHaveLength(1);

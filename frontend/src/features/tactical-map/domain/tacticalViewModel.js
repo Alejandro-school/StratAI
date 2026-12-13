@@ -1,4 +1,4 @@
-import { formatCalloutName } from '../../../components/TacticalMap/tacticalPresentation';
+import { formatCalloutName } from './tacticalPresentation';
 
 const CONFIDENCE_LABELS = {
   high: 'alta',

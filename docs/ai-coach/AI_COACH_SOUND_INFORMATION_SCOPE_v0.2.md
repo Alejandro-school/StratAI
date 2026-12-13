@@ -1,8 +1,10 @@
 # Sonido e información posible — encuadre v0.2
 
+> Alcance espacial aceptado en su fecha. Rangos, fuentes y uso de marcadores se desarrollaron después; consultar el [plan](../AI_COACH_IMPLEMENTATION_PLAN.md) y el [alcance del mapa](AI_COACH_SOUND_MAP_REVIEW_v0.1.md). Las dependencias que figuraban entonces no son nuevas preguntas pendientes.
+
 Fecha: 12/10/2026. Estado: **encuadre experto recibido; implementación autorizada
 dentro del alcance, con gates factuales pendientes**. Conserva la propuesta
-[v0.1](AI_COACH_SOUND_INFORMATION_SCOPE_v0.1.md) y sus fuentes.
+[v0.1](../archive/ai-coach/AI_COACH_SOUND_INFORMATION_SCOPE_v0.1.md) y sus fuentes.
 
 El usuario acepta «Sí, con esas estimaciones y límites» y concreta sonido
 espacial: arriba, abajo, detrás, izquierda, derecha y otras alturas. Autoriza

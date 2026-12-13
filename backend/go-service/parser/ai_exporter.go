@@ -2,6 +2,7 @@ package parser
 
 import (
 	"crypto/sha256"
+	"cs2-demo-service/internal/buildinfo"
 	"cs2-demo-service/models"
 	"cs2-demo-service/pkg/playerstate"
 	"encoding/json"
@@ -856,7 +857,7 @@ func buildQualityReport(ctx *models.DemoContext) qualityReport {
 	}
 	return qualityReport{
 		SchemaVersion:                   block6QualitySchema,
-		DemoinfocsVersion:               "v5.2.0",
+		DemoinfocsVersion:               buildinfo.DemoinfocsVersion,
 		RatingModel:                     "HLTV 2.0 approximation; not an official HLTV implementation",
 		IdentifierEncoding:              "decimal strings",
 		Status:                          status,

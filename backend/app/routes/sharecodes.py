@@ -24,16 +24,9 @@ SHARECODE_PATTERN = re.compile(
 )
 
 
-class OnboardingRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    auth_code: str = Field(min_length=6, max_length=128)
+class HistoryBackfillRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     known_code: str = Field(min_length=1, max_length=128)
-
-    @field_validator("auth_code", "known_code", mode="before")
-    @classmethod
-    def strip_value(cls, value: Any) -> Any:
-        return value.strip() if isinstance(value, str) else value
 
     @field_validator("known_code")
     @classmethod
@@ -43,12 +36,16 @@ class OnboardingRequest(BaseModel):
         return value
 
 
+class OnboardingRequest(HistoryBackfillRequest):
+    auth_code: str = Field(min_length=6, max_length=128)
+
+
 def _json_bytes(payload: dict[str, Any]) -> bytes:
     return json.dumps(payload, separators=(",", ":"), sort_keys=True).encode()
 
 
 async def _reserve_discovery(steam_id: str) -> None:
-    # Shared across replicas and both entry points; a new credential version
+    # Shared across replicas and history entry points; a new credential version
     # must not let repeated submissions bypass the queue's deduplication.
     acquired = await redis.set(
         f"{PIPELINE_NAMESPACE}:user:{steam_id}:discovery-cooldown",
@@ -125,23 +122,46 @@ async def onboarding(
     )
 
 
-@router.post("/steam/discovery", status_code=status.HTTP_202_ACCEPTED)
-async def discovery(user: SteamUser = Depends(require_steam_user)) -> dict[str, Any]:
+async def _reserve_configured_discovery(steam_id: str) -> str | None:
     try:
         auth_code, known_code, credential_version = await redis.hmget(
-            f"{PIPELINE_NAMESPACE}:user:{user.steam_id}:credentials",
+            f"{PIPELINE_NAMESPACE}:user:{steam_id}:credentials",
             "auth_code", "known_code", "version",
         )
         if not auth_code or not known_code:
             raise HTTPException(status_code=409, detail="Conecta primero tu historial de partidas.")
-        await _reserve_discovery(user.steam_id)
+        await _reserve_discovery(steam_id)
     except RedisError as exc:
         raise HTTPException(status_code=503, detail="Configuración no disponible.") from exc
+    return credential_version
+
+
+@router.post("/steam/discovery", status_code=status.HTTP_202_ACCEPTED)
+async def discovery(user: SteamUser = Depends(require_steam_user)) -> dict[str, Any]:
+    credential_version = await _reserve_configured_discovery(user.steam_id)
     return await _node_post(
         "/internal/v2/discovery",
         {
             "steam_id": user.steam_id,
             "priority": 1,
+            "credential_version": credential_version,
+        },
+    )
+
+
+@router.post("/steam/history-backfill", status_code=status.HTTP_202_ACCEPTED)
+async def history_backfill(
+    payload: HistoryBackfillRequest,
+    user: SteamUser = Depends(require_steam_user),
+) -> dict[str, Any]:
+    credential_version = await _reserve_configured_discovery(user.steam_id)
+    if not credential_version:
+        raise HTTPException(status_code=409, detail="Vuelve a conectar tu historial de partidas.")
+    return await _node_post(
+        "/internal/v2/history-backfill",
+        {
+            "steam_id": user.steam_id,
+            "known_code": payload.known_code,
             "credential_version": credential_version,
         },
     )

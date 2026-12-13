@@ -3,7 +3,7 @@
 Fecha: 15/10/2026. Contrato de la implementación local de sonido. El estado de
 verificación y la siguiente acción pertenecen al [plan canónico](../AI_COACH_IMPLEMENTATION_PLAN.md).
 Conserva el [encuadre recibido](AI_COACH_SOUND_INFORMATION_SCOPE_v0.2.md) y la
-[auditoría anterior](AI_COACH_SOUND_NATIVE_SOURCE_AUDIT_v0.1.md).
+[auditoría anterior](../archive/ai-coach/AI_COACH_SOUND_NATIVE_SOURCE_AUDIT_v0.1.md).
 
 El usuario pide buscar los valores fijos del alcance que representa el círculo
 del radar e implementarlos para pasos, recargas, zoom y las demás emisiones.

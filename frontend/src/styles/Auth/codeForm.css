@@ -56,12 +56,27 @@
   margin-bottom: 28px;
 }
 
+.form-header h1,
 .form-header h2 {
   font-size: clamp(24px, 2.5vw, 32px);
   margin: 0 0 8px;
   letter-spacing: 0.3px;
   color: var(--text);
   font-weight: 700;
+}
+
+.history-backfill-form {
+  width: min(100%, 34rem);
+}
+
+.history-backfill-form .label-hint {
+  margin: 0 0 8px;
+}
+
+.history-backfill-form .history-backfill-link {
+  color: var(--accent);
+  display: inline-block;
+  margin-top: 16px;
 }
 
 .subtitle {

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '../../../auth/useAuth';
 import performanceApi from '../api/performanceApi';
 
 const QUERY_OPTIONS = {
@@ -8,29 +9,36 @@ const QUERY_OPTIONS = {
   retry: 1,
 };
 
-export const usePerformanceOverview = ({ mapName, limit, enabled = true } = {}) => (
-  useQuery({
-    queryKey: ['performance', 'overview', mapName || 'all', limit || 'all'],
-    queryFn: () => performanceApi.getOverview({ mapName, limit }),
-    enabled,
+function usePerformanceQuery(key, queryFn, enabled) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ['performance', user?.steam_id, ...key],
+    queryFn,
+    enabled: Boolean(user?.steam_id) && enabled,
     ...QUERY_OPTIONS,
-  })
+  });
+}
+
+export const usePerformanceOverview = ({ mapName, limit, enabled = true } = {}) => (
+  usePerformanceQuery(
+    ['overview', mapName || 'all', limit || 'all'],
+    () => performanceApi.getOverview({ mapName, limit }),
+    enabled,
+  )
 );
 
 export const usePerformancePlayer = (steamId, { mapName, limit, enabled = true } = {}) => (
-  useQuery({
-    queryKey: ['performance', 'player', steamId, mapName || 'all', limit || 'all'],
-    queryFn: () => performanceApi.getPlayerStats(steamId, { mapName, limit }),
-    enabled: enabled && Boolean(steamId),
-    ...QUERY_OPTIONS,
-  })
+  usePerformanceQuery(
+    ['player', steamId, mapName || 'all', limit || 'all'],
+    () => performanceApi.getPlayerStats(steamId, { mapName, limit }),
+    enabled && Boolean(steamId),
+  )
 );
 
 export const usePerformancePlayers = (query = '', enabled = true) => (
-  useQuery({
-    queryKey: ['performance', 'players', query.trim().toLowerCase()],
-    queryFn: () => performanceApi.searchPlayers(query.trim()),
+  usePerformanceQuery(
+    ['players', query.trim().toLowerCase()],
+    () => performanceApi.searchPlayers(query.trim()),
     enabled,
-    ...QUERY_OPTIONS,
-  })
+  )
 );

@@ -4,6 +4,7 @@ import json
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import pytest
 from fastapi import FastAPI, Request
@@ -11,6 +12,7 @@ from fastapi.testclient import TestClient
 from starlette.middleware.sessions import SessionMiddleware
 
 from backend.app.routes import replay_annotations
+from backend.app.auth import match_access
 from backend.app.utils import replay_annotations as annotation_storage
 from backend.tests.session_support import install_session_store
 from backend.tests.test_replay_access_security import write_replay_bundle
@@ -54,6 +56,8 @@ def annotation_app(tmp_path, monkeypatch):
         )
     write_replay_bundle(exports / "match_foreign", owner=UNRELATED)
     monkeypatch.setattr(replay_annotations, "EXPORTS_PATH", exports, raising=False)
+    monkeypatch.setattr(match_access, "get_imported_match_ids",
+                        AsyncMock(return_value=frozenset({"owned-a", "owned-b", "owned-c"})))
     store = install_session_store(monkeypatch)
 
     def ensure_user_directory(steam_id):

@@ -1,6 +1,6 @@
 # Anclajes factuales de apoyo — candidato v1
 
-Contrato `1.0.0-candidate.1`, fase 3E.1. El [plan canónico](../../AI_COACH_IMPLEMENTATION_PLAN.md) fija estado y siguiente acción. Este contrato permite estudiar cambios observados de separación propia/aliada para S2–S3 del [piloto](../../ai-coach/AI_COACH_INITIAL_PILOT_DESIGN.md). No acredita preparación anterior a una entrada física, apoyo seguro, error ni alternativa superior.
+Contrato `1.0.0-candidate.1`, fase 3E.1. El [plan canónico](../../AI_COACH_IMPLEMENTATION_PLAN.md) fija estado y siguiente acción. Este contrato permite estudiar cambios observados de separación propia/aliada para S2–S3 del [piloto](../../archive/ai-coach/AI_COACH_INITIAL_PILOT_DESIGN.md). No acredita preparación anterior a una entrada física, apoyo seguro, error ni alternativa superior.
 
 ## Unidad y selección
 

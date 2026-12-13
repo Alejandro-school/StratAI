@@ -31,6 +31,8 @@ export `3.8.0` antes de publicar.
 
 ## Reprocesado seguro
 
+La entrada vigente es `reprocess_parallel.py`. Sustituye al antiguo alias `reprocess_all_demos.py`.
+
 Ejecuta siempre desde la raíz del repositorio y selecciona los matches de
 forma explícita. El flujo operativo de Block 7 usa exactamente un worker,
 dos reintentos, 1.500 segundos de timeout por intento y no reconstruye
@@ -100,8 +102,7 @@ El backup predeterminado se conserva en
 externa a `exports` con `--backup-dir`, pero debe ser nueva. Un fallo conserva
 el backup, no publica el bundle inválido, limpia su staging y detiene el lote.
 
-`reprocess_all_demos.py` es sólo un alias de compatibilidad. Para el protocolo
-de cierre no se usan `--limit`, varios workers ni la regeneración de agregados.
+Para el protocolo de cierre no se usan `--limit`, varios workers ni la regeneración de agregados.
 
 ## Validadores
 

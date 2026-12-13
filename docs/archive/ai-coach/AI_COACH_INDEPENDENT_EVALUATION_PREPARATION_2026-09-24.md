@@ -16,7 +16,7 @@ Ninguna de las 44 partidas es posterior a la última de desarrollo:
 la exposición táctica privada no registrada continúa desconocida. Estos hechos
 impiden certificar separación temporal o ausencia absoluta de exposición.
 
-El [protocolo v0.1](../../ai-coach/AI_COACH_INDEPENDENT_EVALUATION_PROTOCOL.md) concreta
+El [protocolo v0.1](AI_COACH_INDEPENDENT_EVALUATION_PROTOCOL.md) concreta
 alcance, selección condicional, prefijos temporales, revisión ciega, ejemplos,
 dependencias, métricas por partida y sensibilidad secundaria. Se conserva un
 [formulario vacío](../../../outputs/stratai-independent-evaluation-20260924/Ficha_de_revision_ciega.md).

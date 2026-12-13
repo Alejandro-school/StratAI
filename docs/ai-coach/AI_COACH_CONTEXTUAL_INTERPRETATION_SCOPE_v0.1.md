@@ -2,6 +2,8 @@
 
 Fecha: 16/10/2026. Versión de alcance: 0.1, encuadre aceptado tras aclaración. El [plan canónico](../AI_COACH_IMPLEMENTATION_PLAN.md) conserva el estado y la siguiente acción; este documento especifica una capacidad, no otra hoja de ruta.
 
+> Vigencia: se conservan los criterios aceptados y sus límites. Las condiciones de modelo, digest, presupuesto y verificación de la comparación del 16/10 describen aquella ejecución; las comparaciones y recursos posteriores siguen el plan vigente. No reabren los ejemplos ya aclarados ni fijan de forma permanente el modelo del especialista.
+
 ## Objetivo y acuerdo recibido
 
 El usuario rechaza interpretar CS2 como un catálogo «si pasa X, significa Y» y acepta reorientar el trabajo hacia comprender la situación, conservar interpretaciones posibles y, posteriormente, comparar acciones según su valor esperado. Respuesta recibida: «Hazlo mejor así si».

@@ -74,4 +74,4 @@ libres en etiquetas automáticas.
 
 `training_allowed=false` y `product_supported=false` permanecen obligatorios.
 Una evaluación independiente necesita otros episodios y nuevas lecturas bajo
-el [protocolo](../../ai-coach/AI_COACH_INDEPENDENT_EVALUATION_PROTOCOL.md).
+el [protocolo](../../archive/ai-coach/AI_COACH_INDEPENDENT_EVALUATION_PROTOCOL.md).

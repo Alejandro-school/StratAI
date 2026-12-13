@@ -9,6 +9,7 @@ const SteamLoginSuccess = lazy(() => import("./auth/SteamLoginSuccess"));
 const TacticalMap = lazy(() => import("./pages/TacticalMap"));
 const CoachDashboard = lazy(() => import("./pages/CoachDashboard"));
 const HistoryCodeForm = lazy(() => import("./auth/HistoryCodeForm"));
+const HistoryBackfillForm = lazy(() => import("./auth/HistoryBackfillForm"));
 const MatchHistoryPage = lazy(() => import("./pages/MatchHistoryPage"));
 const MatchDetails = lazy(() => import("./pages/MatchDetails"));
 const Performance = lazy(() => import("./pages/Performance"));
@@ -67,6 +68,7 @@ const App = () => (
           <Route path="/match/:steamID/:matchID" element={<MatchDetails />} />
           <Route path="/bot-instructions" element={<Navigate to="/steam-login-success" replace />} />
           <Route path="/history-code" element={<HistoryCodeForm />} />
+          <Route path="/history-backfill" element={<HistoryBackfillForm />} />
         </Route>
       </Routes>
     </Suspense>

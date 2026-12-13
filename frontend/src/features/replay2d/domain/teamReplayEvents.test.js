@@ -36,6 +36,29 @@ const fixture = () => ({
 });
 
 describe("events integrated with the versioned causal team replay", () => {
+  it("retains all valid witnesses independently of source contact order", () => {
+    const round = fixture();
+    const contacts = round.calculated_vision.samples[0].contacts;
+    contacts.push({ ...contacts[0], observer_id: "1" });
+    const first = createTeamReplayProjector(round, "T", null, source)(104).events.find(e => e.id === "enemy-fire");
+    expect(first.observations?.map(o => o.observer_id)).toEqual(["1", "9"]);
+    expect(first.observation).toEqual(first.observations[0]);
+    expect(first.observations.every(o => o.tick === 100 && o.source.kind === "go_calculated_contact")).toBe(true);
+    contacts.reverse();
+    expect(createTeamReplayProjector(round, "T", null, source)(104).events.find(e => e.id === "enemy-fire")).toEqual(first);
+  });
+
+  it("excludes dead, future and absent witnesses without granting direct access to teammates", () => {
+    const round = fixture();
+    const contacts = round.calculated_vision.samples[0].contacts;
+    contacts.push({ ...contacts[0], observer_id: "1" }, { ...contacts[0], observer_id: "2" });
+    round.events.push({ type: "kill", tick: 101, victim_id: "9", victim_team: "T" });
+    const event = createTeamReplayProjector(round, "T", null, source)(104).events.find(e => e.id === "enemy-fire");
+    expect(event.observations?.map(o => o.observer_id)).toEqual(["1"]);
+    round.calculated_vision.samples[0].availability_tick = 104;
+    expect(createTeamReplayProjector(round, "T", null, source)(104).events.some(e => e.id === "enemy-fire")).toBe(false);
+  });
+
   it("retains an inferno expiry with no native position without inventing position provenance", () => {
     const round = fixture();
     for (const frame of round.frames) frame.round_context.schema_id = "stratai.replay_round_context@2";

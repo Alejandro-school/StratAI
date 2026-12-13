@@ -1,104 +1,50 @@
-# Recorrido de rendimiento, evaluación y aprendizaje
+# Evaluación y aprendizaje de especialistas
 
-Diseño técnico del 22 de septiembre de 2026, solicitado por el usuario mediante
-«Bien. Pues aplica el recorrido». El [plan canónico](../AI_COACH_IMPLEMENTATION_PLAN.md)
-mantiene el estado y el orden; este documento fija el procedimiento y sus límites.
+Protocolo de diseño actualizado el 18/10/2026. El [plan canónico](../AI_COACH_IMPLEMENTATION_PLAN.md) fija el estado, siguiente acción y gates. El [recorrido del 22/09 archivado](../archive/ai-coach/AI_COACH_TECHNICAL_EVALUATION_PROTOCOL_2026-09-22.md) conserva la optimización y selección de cinco partidas de aquella ejecución; no se reanuda como receta vigente.
 
-## 1. Rendimiento con equivalencia
+## Definir la pregunta antes de los datos dependientes
 
-Medir generación completa, carga/validación, parsing y recomputación por separado.
-Comparar el registro completo con la salida de referencia, además de comprobar
-datos válidos e inválidos con los dos validadores. No cachear aprobaciones de datos
-mutables ni retirar verificaciones semánticas, de identidad, procedencia o futuro.
-Cerrar el cambio con tests y exactamente una demo aprobada en un TEMP nuevo.
+Para cada experimento declarar tarea, historia/perspectiva/T0, unidad de experiencia, objetivos, horizontes cuando correspondan, cobertura y exclusiones. Distinguir objetivos observables automáticos de interpretación revisada y de comparación de acciones. Los requisitos son por tarea: un experimento de predicción no exige todas las fuentes de un recomendador prescriptivo.
 
-La aceleración se limita a cinco schemas de support/registro temporal y usa
-`jsonschema-rs==0.57.1`, Draft 2020-12. La compilación se cachea por contenido del
-schema. El validador Python conserva la comprobación del schema, la semántica de
-valores Python no JSON y los errores. Los otros schemas conservan su motor.
-Referencia de implementación: [guía del mantenedor](https://github.com/Stranger6667/jsonschema/blob/master/crates/jsonschema-py/MIGRATION_FROM_JSONSCHEMA.md).
+## Calidad y particiones
 
-## 2. Primer lote técnico de cinco partidas
+Inventario, checksum, procedencia, duplicados, versiones de juego y mapa antes de materializar el lote. Asignar partidas completas a desarrollo/entrenamiento, validación/calibración y evaluación; controlar solapes y exposición previa. Las demos descargadas no están automáticamente procesadas o autorizadas como dataset. El número de filas no es número de observaciones independientes.
 
-La [selección congelada](../../outputs/stratai-performance-20260922/sample-plan.json)
-incluye la partida habitual de desarrollo y cuatro partidas distintas: mínimo,
-tercio, dos tercios y máximo tamaño de archivo entre las otras 43 aprobadas, con
-SHA como desempate. Se selecciona antes de ejecutar los nuevos productores.
-La selección cubre tamaños; no representa niveles, estilos ni toda la población.
+## Información equivalente
 
-Tras cerrar la optimización se procesan las cuatro partidas adicionales, con el
-mismo binario y código sellados, fuentes de sólo lectura y TEMP exclusivo por
-partida. Como máximo dos procesos de partida simultáneos. No migrar ni promover
-los 44 bundles. Conservar fallos, outputs, comandos y hashes.
+Comparar modelos o arquitecturas con la misma evidencia causal, declarar formatos, presupuestos y diferencias de herramientas. El futuro puede servir como objetivo de una tarea declarada, no como entrada de T0. Material usado para ajustar pasa a desarrollo. N01/N04/N10/W01 no son un test independiente nuevo.
 
-Por partida:
+## Métricas separadas
 
-- Verificar checksum, captura de las cuatro fuentes, schemas y uniones exactas.
-- Generar ambos lados y recomponer todos los registros con el lector.
-- Recalcular independientemente posiciones, diferencias entre muestras,
-  identidades, munición nativa, C4 positiva/negativa y referencias.
-- Contrastar registros espaciados uniformemente con el validador Python original.
-- Registrar todos los denominadores, estados y motivos de abstención, además
-  del tiempo de parsing, generación, lectura y auditoría.
+Medir hechos/contradicciones, integración contextual, alternativas y límites, suficiencia/abstención y calidad de interpretación mediante revisión semántica. Comprobar formato, referencias, causalidad y capacidad por separado. No atribuir verdad al protocolo ni usar al mismo modelo como única autoridad. Un juicio de acción exige soporte y alternativas viables; un predictor de evolución no lo demuestra.
 
-Una excepción o diferencia bloquea esa partida. No sustituirla por otra para
-obtener un lote aparentemente correcto. Corregir con pruebas y repetir la misma
-entrada en otro TEMP retenido. Nunca convertir el número de filas en partidas
-independientes ni las hipótesis indisponibles en falsos negativos tácticos.
+## Especialistas y conjunto
 
-## 3. Primera capacidad y revisión experta
+Evaluar cada especialista y especialistas más coordinador frente a una referencia generalista. Conservar desacuerdos, errores, exclusiones y abstenciones. Medir costes y latencia; añadir complejidad cuando demuestre utilidad. Referencias, modelos tabulares, temporales o LLM se eligen por la tarea y una comparación justificada, sin un orden universal obligatorio.
 
-Continuar el alcance ya acordado ICT-I1, con **revisión de una hipótesis colectiva
-ante una señal nueva atribuible**. E01–E04, Q1/Q18/Q26 y K1/K2 conservan las
-respuestas recibidas; no volver a pedir su aprobación general. La primera regla
-se elegirá por fuente positiva y cobertura verificable, no por la facilidad de
-producir una etiqueta.
+## Mejora por versiones
 
-Para concretarla se requiere un paquete por oportunidad: prefijo propio/aliado,
-señal nueva, actor y receptor acreditados, instante disponible, vínculo espacial,
-lectura anterior, alternativas viables y desconocidos. Un evento global de baja,
-la posición real rival o una etiqueta humana no certifican lo que podía saber
-el jugador. Los datos actuales no completan ese paquete para E01–E04.
+Experiencias recuperadas, parámetros entrenados y perfil personal son capacidades distintas. Cada lote produce una versión candidata con lineage. Comprobar mejora y regresiones en datos separados antes de promoción. Las propuestas automáticas conservan su origen y no se autovalidan como intención o buena decisión porque coincidan con el desenlace. La revisión experta de juego y las condiciones de ejecución se aplican según el plan; este protocolo no inicia entrenamiento o reproceso.
 
-Ejemplo de E02 que debe guiar la revisión: un aliado consigue una baja en medio;
-podría abrirse una oportunidad de cambiar la ruta. La baja no prueba que la ruta
-esté libre, sea transitable a tiempo o resulte superior. Se conserva la excepción
-ya acordada de todo el equipo en B. Si falta receptor o vínculo espacial, la
-salida sigue siendo desconocida. Con todos los requisitos presentes, revisar
-con el experto únicamente la nueva condición para abrir/mantener la alternativa.
+## Mínimos de promoción
 
-La muestra humana debe incluir mantener la lectura, modificarla, varias opciones
-equivalentes e información insuficiente. Ocultar desenlace posterior, posiciones
-rivales no acreditadas y respuesta del sistema antes de obtener el juicio.
-No presentar un formulario de etiquetado como sustituto de fuentes ausentes.
+Antes de abrir el test final, fijar medidas, unidades, gravedad, umbrales por capacidad y regla de parada. Estos mínimos aplican a promoción prescriptiva. En desarrollo, el juicio individual del usuario basta para contrastar una jugada. El caso usado para ajustar queda en desarrollo.
 
-## 4. Separación del dataset antes de ajustar modelos
+| Medida | Condición acordada |
+|---|---|
+| Muestra y revisión formal | Por familia frecuente, al menos 100 prescripciones y dos revisores ciegos, uno externo. Justificar tamaño para familias raras e incluir abstenciones. |
+| Fidelidad factual y del replay | ≥95 %, cero uso de futuro u oracle. Toda alternativa publicada supera la verificación física. |
+| Correcciones válidas | ≥80 %, límite inferior del intervalo del 95 % ≥70 %. |
+| Ejecutabilidad contextual | ≥85 %, límite inferior ≥75 %. |
+| Preferencia frente a referencia | >60 %, límite inferior >50 %. |
+| Cobertura | Hallazgo de alta confianza en ≥20 % de partidas elegibles. Informar también oportunidades y abstenciones. |
+| Abstención esperada | ≥90 % en al menos 50 casos por familia con soporte insuficiente. |
+| Aciertos reconocidos | ≥90 % correctos según revisión. |
+| Utilidad percibida | ≥70 % del piloto encuentra al menos un consejo útil y accionable. Declarar muestra y límites. |
+| Latencia y coste | Inferencia local p95 ≤2 min desde bundle disponible. Resumen ≤0,10 €/partida. Fijar límite mensual antes del piloto. Registrar hardware, contexto, concurrencia, extracción, tiempo humano, chat y almacenamiento por separado. |
 
-Las cinco partidas de este lote son **desarrollo conocido**. Las otras 39 quedan
-como reserva de selección, no como un test independiente ya certificado: hay
-auditorías históricas y hace falta registrar exposición previa, fechas y cruces
-de jugadores/equipos. No asignar filas aleatorias de una partida a varios grupos.
+Agrupar intervalos por partida y comprobar sensibilidad por jugador. Calibrar probabilidades sobre resultados observables. Para la beta pública acotada (9A, R06), congelar además las condiciones por gravedad y capacidad. Cualquier contradicción crítica sobre actor, bando, C4, recursos, corte o viabilidad impide publicar ese consejo. Se requiere decisión expresa de publicación.
 
-Antes del primer ajuste, congelar manifests de desarrollo/entrenamiento,
-calibración y test por partida, con aislamiento temporal e informe de jugadores
-compartidos. Ajustar prompts, reglas, normalización, referencias y umbrales sólo
-en el grupo autorizado. Las partidas de test usadas para corregir la versión
-pasan a desarrollo y se renueva el test antes de evaluar la siguiente versión.
+Para Mirage integral (9B), la orientación longitudinal es un panel de 10–20 jugadores con ≥5 partidas cada uno y al menos seis con 15–20. Al menos cuatro de esos seis deben preferir la prioridad personalizada en comparación ciega, con una caída máxima de cinco puntos de exactitud frente a la global. Retorno de ≥60 % de invitados con otra partida. Para afirmar mejora del jugador, fijar antes práctica, retención, transferencia y oportunidades comparables. La mejora del coach requiere comparar versiones con herramientas equivalentes en partidas reservadas.
 
-El [diseño del piloto](AI_COACH_INITIAL_PILOT_DESIGN.md) conserva sus familias,
-muestra dirigida y control aleatorio. Este lote técnico no lo reemplaza. Los
-mínimos y condiciones de evaluación del plan siguen vigentes; 44 demos
-disponibles no demuestran que se hayan alcanzado por acción/contexto.
-
-## 5. Aprendizaje condicionado a evidencia
-
-Comparar primero reglas y frecuencias, después regresión regularizada y, si
-aporta una mejora medible, modelos de preferencias o temporales pequeños. Guardar
-versiones de datos, etiquetas, código y modelo. Evaluar precisión de las
-afirmaciones, consejos incorrectos, cobertura, abstención, calibración, coste y
-dependencia por partida/jugador; usar los criterios de promoción del plan.
-
-El entrenamiento sigue dependiendo de fuentes suficientes, etiquetas revisadas,
-separación sin fuga y evaluación independiente. Analizar más demos no actualiza
-pesos automáticamente. Los 61.432 registros de una partida tampoco son 61.432
-decisiones tácticas supervisadas. No se habilita aprendizaje online.
+Los identificadores de los informes previos se leen así: 0 protección, 1A contrato, 1B hechos, 2 adquisición, 3 dataset, 4 comparaciones humanas, 5 modelos cuando aporten, 6 comparación de acciones, 7 perfil y práctica, 8 evidencia y conversación, 9A validación acotada y 9B Mirage integral. El [plan vigente](../AI_COACH_IMPLEMENTATION_PLAN.md) establece el orden de trabajo.

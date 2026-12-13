@@ -8,7 +8,7 @@ import jsonschema
 from ai_coach.interpretation import context_comparison as comparison
 from ai_coach.interpretation.replay_attack_region import membership
 from ai_coach.interpretation.replay_factual_reading import StrictConsultation
-from ai_coach.interpretation.replay_reading_context import ReplayReadingSession, digest
+from ai_coach.interpretation.replay_reading_context import ReplayReadingSession, digest, AVAILABLE_SOUND_VERSION, AVAILABLE_KNOWLEDGE_VERSION
 from ai_coach.support.anchors import require
 
 VERSION = 'stratai.replay_contextual_reading@1'
@@ -53,6 +53,31 @@ The final available call must finish with hypotheses OR explicit insufficiency,
 never a forced tactical answer. Never invent an unavailable sample.
 """
 _HISTORY_KEYS = {'own_player', 'own_life', 'place_context', 'objective', 'round_context'}
+
+
+def available_sound_prompt(prompt):
+    """Replace the legacy exclusion only for the explicit new input policy."""
+    policy = ('Delivered source_position is the native origin of an admitted sound at its dated emission, '
+        'available under the agreed reception model even without visual contact. Use it for spatial '
+        'interpretation at that date. It is not the remote actor position, a recognized identity or current tracking.')
+    revised, count = re.subn(r'(?:Sound map-only native points|native sound map points)\s+are\s+not model evidence\.',
+                            policy, prompt, flags=re.IGNORECASE)
+    return revised if count else prompt + '\n' + policy
+
+
+def available_knowledge_prompt(prompt):
+    """IC100 applies to every factual family and to all contextual adapters."""
+    policy = ('IC100: maximize legitimately available player/team knowledge using complete-demo precision: '
+        'own/allied state, contacts, sound, utility, objective, resources, events and dated history. '
+        'Direct vision is not required for every fact; model perceptual limitations do not remove knowledge. '
+        'Delivered source_position locates the sound/effect at its date. Located emitter_location supplies the '
+        'actual player position at an admitted actor-attached sound tick, even outside vision. '
+        'Use those positions for dated spatial interpretation. Remote effects never locate their owners. '
+        'Opaque contacts are not recognized identities, a complete enemy count or continuous/current tracking. '
+        'Respect source dates, possible reception/sharing, unknowns and missing data; never add future or silent enemy state.')
+    revised, count = re.subn(r'(?:Sound map-only native points|native sound map points)\s+are\s+not model evidence\.',
+                            policy, prompt, flags=re.IGNORECASE)
+    return revised if count else prompt + '\n' + policy
 _QUANTITIES = re.compile(r'\b(?:cero|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|'
                          r'trece|catorce|quince|dieciseis|diecisiete|dieciocho|diecinueve|veinte|'
                          r'treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|mil|'
@@ -63,7 +88,7 @@ class ContextualReadingSession(ReplayReadingSession):
     def __init__(self, packet):
         super().__init__(packet)
         require(self._version in ('stratai.replay_context_input@6', 'stratai.replay_context_input@7',
-                                  'stratai.replay_context_input@8', 'stratai.replay_context_input@9'),
+                                  'stratai.replay_context_input@8', 'stratai.replay_context_input@9', AVAILABLE_SOUND_VERSION, AVAILABLE_KNOWLEDGE_VERSION),
                 'contextual reading requires protected input')
         boundary = self._archive[:1] if len(self._archive) > 1 else []
         self._view['own_context_history'] = [deepcopy(f) for sample in boundary
@@ -106,6 +131,8 @@ class ContextualConsultation(StrictConsultation):
 
     def __init__(self, session):
         super().__init__(session)
+        self.available_sound_positions = session._version == AVAILABLE_SOUND_VERSION
+        self.available_player_knowledge = session._version == AVAILABLE_KNOWLEDGE_VERSION
         self._consulted.update(f['id'] for f in session._view['own_context_history'])
         self._query_attempts = []
         self._context_budget_refusals = []
@@ -216,6 +243,9 @@ class ContextualConsultation(StrictConsultation):
         plain = {**selection, 'interpretation': []}
         reading, verification = super().render(plain)
         shared = {k:deepcopy(decision[k]) for k in ('status','missing_information')}
+        if getattr(self, 'decision_basis_selection', False):
+            self._checked_text(decision['contextual_basis'])
+            shared.update({k:deepcopy(decision[k]) for k in ('contextual_basis','context_evidence')})
         for row in decision['hypotheses']:
             for key in ('hypothesis','limits','would_change'):
                 self._checked_text(row[key])

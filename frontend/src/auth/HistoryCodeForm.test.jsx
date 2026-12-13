@@ -20,22 +20,29 @@ function renderForm() {
   );
 }
 
-function submit() {
+function submit(value = sharecode) {
   fireEvent.change(screen.getByLabelText(/Código de autenticación/), { target: { value: 'AUTH-CODE-TEST' } });
-  fireEvent.change(screen.getByLabelText(/Último código compartido/), { target: { value: sharecode } });
+  fireEvent.change(screen.getByLabelText(/Código de la partida inicial/), { target: { value } });
   fireEvent.click(screen.getByRole('button', { name: 'Guardar y Continuar' }));
 }
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe('History setup without Steam friendship', () => {
-  it('validates the history and enters the dashboard directly', async () => {
+  it.each([
+    ['Steam Support token', sharecode],
+    ['Steam match link', `steam://rungame/730/76561202255233023/+csgo_download_match%20${sharecode}`],
+  ])('validates the history using the %s and enters the dashboard directly', async (_label, input) => {
     const fetchMock = vi.fn()
       .mockImplementationOnce(() => response({ status: 'queued', discovery_job_id: 'job-1' }, 202))
       .mockImplementationOnce(() => response({ configured: true, credential_status: 'configured' }));
     vi.stubGlobal('fetch', fetchMock);
     renderForm();
-    submit();
+    expect(screen.getByRole('link', { name: 'Soporte de Steam' })).toHaveAttribute(
+      'href', 'https://help.steampowered.com/es/wizard/HelpWithGameIssue/?appid=730&issueid=128',
+    );
+    expect(screen.getByText(/tu última partida completada/)).toBeVisible();
+    submit(input);
 
     expect(await screen.findByText('Dashboard listo')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -43,6 +50,14 @@ describe('History setup without Steam friendship', () => {
       credentials: 'include', method: 'POST',
       body: JSON.stringify({ auth_code: 'AUTH-CODE-TEST', known_code: sharecode }),
     });
+  });
+
+  it('rejects invalid starting codes before sending credentials', async () => {
+    vi.stubGlobal('fetch', vi.fn());
+    renderForm();
+    submit('invalid');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Pega el código CSGO');
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it('stops immediately when the session has expired during validation', async () => {

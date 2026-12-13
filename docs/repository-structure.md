@@ -8,7 +8,7 @@ Si te incorporas al proyecto, comienza por la [guía de incorporación](getting-
 
 ```text
 StratAI/
-  frontend/              Aplicación React
+  frontend/              Aplicación React; módulos por funcionalidad en src/features/
   backend/
     app/                 API FastAPI y dominios de agregación
     node-service/        Steam, descargas y colas
@@ -25,15 +25,20 @@ StratAI/
     references/          Referencias técnicas y mapa de traslados
     archive/             Informes y propuestas anteriores
     evidence/            Recibos de ejecuciones
-    prompts/             Siguiente prompt ejecutable
   outputs/               Entregables y evidencia de trabajo retenida
-  output/                Ubicación heredada de capturas locales
+  output/                Evidencia histórica de interfaz; fuera de búsquedas normales
   scripts/               Comprobaciones de mantenimiento del repositorio
   .agents/               Catálogo de skills del repositorio
   .github/               Automatización de CI
 ```
 
-La raíz de `docs/` conserva el producto, plan y contratos canónicos, las guías de entrada, cinco referencias consumidas directamente por el software y el protocolo CS3 en edición activa. Los [índices temáticos](README.md) permiten recorrerlas sin duplicar documentos. El [mapa de traslados](references/document-locations.json) resuelve rutas de documentos citadas en registros anteriores.
+La raíz de `docs/` conserva las fuentes canónicas, las guías de entrada y las referencias con rutas estables consumidas por software. Los documentos CS3 de esa raíz son referencias breves de procedencia; su contenido de ejecución está archivado. Los [índices temáticos](README.md) separan diseño y criterios reutilizables de propuestas sustituidas e informes fechados. El [mapa de traslados](references/document-locations.json) resuelve rutas citadas en registros anteriores.
+
+`.ignore` limita las búsquedas habituales a fuentes y documentación mantenidas;
+`.cbmignore` aplica la misma separación al grafo. Para investigar un resultado
+histórico, usa su ruta explícita con `rg --no-ignore`. Estas reglas no borran
+evidencia ni cambian las pruebas. `output/` y `outputs/` conservan sus rutas
+históricas y quedan fuera de Git salvo sus guías de entrada.
 
 ## Responsabilidad de cada aplicación
 
@@ -107,6 +112,17 @@ features/
 
 No es necesario mover una zona antigua para realizar un arreglo aislado. Cuando una funcionalidad reciba cambios sustanciales, migra juntos sus componentes, hooks, lógica y estilos, manteniendo un `index.js` como API pública.
 
+La reorganización del 16/11 concentra el coach de interfaz en `features/coach/`
+(componentes de análisis, tarjetas y dashboard, hooks, tipos de mensajes y
+estilos), y el mapa táctico en `features/tactical-map/` (componentes, contexto,
+dominio, hooks, API y estilos). Sus pruebas viven junto al código. `pages/`
+conserva las entradas de navegación; `components/` contiene piezas compartidas
+de layout, errores y feedback. La representación 2D sigue en `features/replay2d/`.
+
+Las capturas y revisiones históricas de la landing se encuentran en
+[la evidencia retenida de limpieza](../outputs/workspace-cleanup-20261116/RESULTADO.md),
+con su inventario de rutas y hashes; no viven dentro de `src/`.
+
 ## Organización de los dominios Python y Go
 
 FastAPI ya dispone de `matches/` y `tactical/` además de sus adaptadores `routes/`. Coloca las reglas y transformaciones del dominio en esos módulos o en otro dominio explícito, dejando al endpoint la validación HTTP, autorización y composición de la respuesta.
@@ -154,6 +170,6 @@ Actualiza en el mismo cambio:
 4. Esta guía si cambia la ubicación recomendada.
 5. Los ejemplos de entorno si aparece una variable nueva.
 
-Ejecuta `npm run check:docs` para comprobar destinos locales de enlaces, documentos trasladados sin duplicados y el único prompt activo. El chequeo cubre `docs/` y las guías de entrada mantenidas; no verifica URLs externas, anclas de sección ni copias históricas retenidas en `outputs/`.
+Ejecuta `npm run check:docs` para comprobar destinos locales de enlaces, documentos trasladados sin duplicados y enlace desde el índice al plan vigente. El chequeo cubre `docs/` y las guías de entrada mantenidas; no verifica URLs externas, anclas de sección ni copias históricas retenidas en `outputs/`.
 
-Última revisión: 5 de octubre de 2026.
+Última revisión documental: 16 de noviembre de 2026.

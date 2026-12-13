@@ -31,6 +31,7 @@ function EmptyState({ error }) {
 export default function Replay2DViewerV2({
   matchId,
   replayData: preloadedData,
+  roundReview = false,
   initialRound = 1,
   externalControl = null,
   scenarioContext = null,
@@ -38,6 +39,7 @@ export default function Replay2DViewerV2({
   compactTeams: _compactTeams = false,
   onAvailabilityChange,
   initialPerspective = "observer",
+  lockPerspective = false,
   confirmedVision = null,
   onPerspectiveContext,
   mapImageSources,
@@ -53,21 +55,24 @@ export default function Replay2DViewerV2({
   const [noteText, setNoteText] = useState("");
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [viewResetToken, setViewResetToken] = useState(0);
-  const [perspective, setPerspective] = useState(initialPerspective);
+  const [selectedPerspective, setPerspective] = useState(initialPerspective);
+  const perspective = lockPerspective ? initialPerspective : selectedPerspective;
   const teamMode = perspective === "T" || perspective === "CT";
   const controller = useReplayController({
     matchId,
     preloadedData,
+    startAtFirstFrame: roundReview,
+    ignoreUrl: lockPerspective,
     initialRound,
     externalControl,
     onAvailabilityChange,
     perspective: teamMode ? perspective : null,
   });
-  const projector = useMemo(() => createTeamReplayProjector(controller.roundData, perspective, confirmedVision, controller.metadata, contactPolicy, { information: true, utilityInformation: true }),
+  const projector = useMemo(() => createTeamReplayProjector(controller.roundData, perspective, confirmedVision, controller.metadata, contactPolicy, { information: true, utilityInformation: true, soundInformation: true, availableKnowledge: true }),
     [controller.roundData, perspective, confirmedVision, controller.metadata, contactPolicy]);
   const context = useMemo(() => projector?.(controller.tick), [projector, controller.tick]);
   const soundReviewProjector = useMemo(() => createReplaySoundReviewProjector(controller.roundData,
-    perspective,controller.metadata?.map_name),[controller.roundData,perspective,controller.metadata?.map_name]);
+    perspective,controller.metadata?.map_name,{availableKnowledge:true}),[controller.roundData,perspective,controller.metadata?.map_name]);
   const soundReviewMarkers = useMemo(() => soundReviewProjector(controller.tick,controller.tickRate),
     [soundReviewProjector,controller.tick,controller.tickRate]);
   useEffect(() => { onPositionChange?.({ round: controller.actualRound, tick: controller.tick, side: perspective }); },
@@ -96,8 +101,10 @@ export default function Replay2DViewerV2({
     && annotation.end_tick >= controller.tick
   )), [controller.actualRound, controller.tick, persisted.annotations]);
   const allAnnotations = teamMode ? [] : [...currentAnnotations, ...(controller.aiAnnotations || [])];
-  const ctScore = controller.roundsSummary.slice(0, Math.max(0, controller.roundIndex - 1)).filter((round) => round.winner === "CT").length;
-  const tScore = controller.roundsSummary.slice(0, Math.max(0, controller.roundIndex - 1)).filter((round) => round.winner === "T").length;
+  const isolated = roundReview && controller.roundsSummary.length === 1;
+  const previous = controller.roundsSummary.slice(0, Math.max(0, controller.roundIndex - 1));
+  const ctScore = isolated ? null : previous.filter((round) => round.winner === "CT").length;
+  const tScore = isolated ? null : previous.filter((round) => round.winner === "T").length;
 
   useEffect(() => {
     const onFullscreenChange = () => setIsFullscreen(document.fullscreenElement === rootRef.current);
@@ -131,6 +138,7 @@ export default function Replay2DViewerV2({
   return (
     <section className={`replay-container r2-shell ${isFullscreen ? "fullscreen" : ""}`} ref={rootRef} aria-label="Replay 2D táctica">
       <ReplayHeader
+        isolated={isolated}
         roundIndex={controller.roundIndex}
         rounds={controller.roundsSummary}
         frame={view.currentFrame}
@@ -139,7 +147,7 @@ export default function Replay2DViewerV2({
         onRoundChange={controller.changeRound}
       />
       <div className="r2-perspective-bar">
-        <label>Perspectiva
+        {!lockPerspective && <label>Perspectiva
           <select aria-label="Perspectiva del replay" value={perspective} onChange={(event) => {
             setPerspective(event.target.value); setViewResetToken((token) => token + 1);
             controller.setFocusPlayerId(null); controller.setDirectorMode(false);
@@ -148,15 +156,15 @@ export default function Replay2DViewerV2({
             <option value="T">Analizar T</option>
             <option value="CT">Analizar CT</option>
           </select>
-        </label>
+        </label>}
         {teamMode && <span role="status">
-          {context?.vision_status === "unavailable" ? "Contactos no disponibles en esta fuente."
+          {context?.vision_status === "unavailable" ? (lockPerspective ? "Sin datos visuales en este instante." : "Contactos no disponibles en esta fuente.")
             : context?.vision_status === "confirmed_contact_observed" ? "Contacto visual confirmado."
               : "Rivales por contacto calculado de Go · estimación."}
           {" "}Cruces: muertes comunicadas en la simulación.
           {context?.unknown_death_positions > 0 && ` ${context.unknown_death_positions} con ubicación desconocida.`}
         </span>}
-        {teamMode && <button type="button" onClick={() => {
+        {teamMode && !lockPerspective && <button type="button" onClick={() => {
           const url = URL.createObjectURL(new Blob([JSON.stringify(context, null, 2)], { type: "application/json" }));
           const link = document.createElement("a"); link.href = url;
           link.download = `StratAI-${perspective}-ronda-${controller.actualRound}-tick-${Math.floor(controller.tick)}.json`;
@@ -167,7 +175,7 @@ export default function Replay2DViewerV2({
             (view.currentFrame?.players || []).map(p => [String(p.steam_id), p.name]))} />}
         {teamMode && <ReplayUtilityInformationPanel information={context?.utility_information} tickRate={controller.tickRate} labels={playerLabels} mapName={mapName} />}
         {teamMode && layers.sound && controller.roundData?.sound_information && <span>
-          Sonido · punto de la demo al emitir · últimos 1,5 s. Alcance estimado.
+          Sonido · punto: contacto; aro rosa: origen del efecto · últimos 1,5 s. Alcance estimado.
         </span>}
       </div>
       <div className="r2-main">
@@ -222,7 +230,7 @@ export default function Replay2DViewerV2({
         />
       </div>
       <footer className="r2-dock">
-        <ReplayTimeline
+        {!lockPerspective && <ReplayTimeline
           events={view.events}
           frames={view.frames}
           startTick={controller.startTick}
@@ -232,7 +240,7 @@ export default function Replay2DViewerV2({
           activeClip={view.activeClip}
           onSeekProgress={controller.seekProgress}
           onSeekEvent={controller.seekEvent}
-        />
+        />}
         <ReplayToolbar
           restricted={teamMode}
           isPlaying={controller.isPlaying}

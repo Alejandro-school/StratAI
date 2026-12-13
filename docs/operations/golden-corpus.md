@@ -2,6 +2,8 @@
 
 Estado: `stratai.golden_corpus@1`, versión 1.
 
+Este documento describe el corpus de contratos creado para Block 7. Las referencias a aquel cierre y sus demos son históricas, no el inventario vigente. No confundirlo con otros corpus de demos o datasets de evaluación; el [plan](../AI_COACH_IMPLEMENTATION_PLAN.md) fija el alcance actual.
+
 El corpus golden de Block 7 valida invariantes del parser y del export. No es un
 dataset de entrenamiento, no contiene labels para promover un modelo y todos
 sus casos declaran `training_allowed=false`.
@@ -91,6 +93,6 @@ backend\venv\Scripts\python.exe -m pytest `
   backend\go-service\scripts\test_block7_publication.py
 ```
 
-Este corpus permanece limitado a validación durante Block 7. Ampliación de
-corpus, FACEIT, ventanas ML, feature registry y entrenamiento pertenecen a
-trabajo posterior y no se han iniciado.
+En el cierre de Block 7 este corpus quedó limitado a validación. Las menciones
+de ampliación, FACEIT, ventanas ML, feature registry y entrenamiento describen
+los pendientes de aquel cierre; no constituyen una siguiente acción actual.

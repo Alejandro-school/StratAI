@@ -77,10 +77,6 @@ def _read_annotations(path):
     return payload
 
 
-def save_annotations(steam_id: str, match_id: str, annotations: list[dict[str, Any]]) -> None:
-    mutate_annotations(steam_id, match_id, lambda _current: annotations)
-
-
 def mutate_annotations(steam_id: str, match_id: str, mutate) -> list[dict[str, Any]]:
     path = _annotation_path(steam_id, match_id)
     with _user_lock(path.parent):

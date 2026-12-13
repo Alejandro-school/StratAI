@@ -1,5 +1,7 @@
 # Información deducible de granadas — encuadre v0.2
 
+> Alcance recibido en su fecha, conservado como criterio. Sus instrucciones de espera y «siguiente fase» describen aquel encuadre; no reabren preguntas ya resueltas. Estado, implementación y siguiente trabajo: [plan canónico](../AI_COACH_IMPLEMENTATION_PLAN.md).
+
 Fecha: 11/10/2026. Encuadre experto recibido; implementación dependiente autorizada
 dentro de estos criterios, con sus gates de datos. El [plan canónico](../AI_COACH_IMPLEMENTATION_PLAN.md)
 conserva el estado, los gates y la siguiente acción.
@@ -156,8 +158,7 @@ canónicos de trayectoria/eficacia final en información disponible al instante.
 
 Orden de tramos después de recibir respuesta:
 
-1. Registrar literal/criterios y excepciones en este alcance y en una nueva
-   versión del Excel; preservar v44, IDs, catorce hojas y comentarios.
+1. Registrar en este alcance el literal experto, los criterios y sus excepciones con el corte de replay.
 2. Producir y validar observaciones causales de utilidad estimada, con identidad
    local vigente y abstenciones; mantener contratos y consumidores anteriores.
 3. Integrar observaciones, receptores posibles y memorias de utilidad en la

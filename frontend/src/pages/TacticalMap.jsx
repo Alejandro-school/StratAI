@@ -1,5 +1,5 @@
 import React from 'react';
-import { TacticalMapProvider } from '../context/TacticalMapContext';
+import { TacticalMapProvider } from '../features/tactical-map/context/TacticalMapContext';
 import TacticalMapExperience from '../features/tactical-map/components/TacticalMapExperience';
 
 const TacticalMap = () => (

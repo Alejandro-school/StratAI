@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { formatCalloutName } from '../../../components/TacticalMap/tacticalPresentation';
+import { formatCalloutName } from '../domain/tacticalPresentation';
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 

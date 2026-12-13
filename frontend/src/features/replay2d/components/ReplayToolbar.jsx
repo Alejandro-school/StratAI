@@ -71,7 +71,7 @@ export function ReplayToolbar({
         {directorMode && <span className="r2-effective-rate">{effectiveRate.toFixed(2)}×</span>}
       </div>
       <div className="r2-clock-readout">
-        <strong>{formatClock(frame?.time_remaining)}</strong>
+        <strong>{frame?.round_context && frame.time_remaining == null ? "—" : formatClock(frame?.time_remaining)}</strong>
         <span>Tick {Math.round(tick)}</span>
       </div>
       <div className="r2-analysis-tools">

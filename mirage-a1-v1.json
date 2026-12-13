@@ -1,0 +1,307 @@
+{
+  "id": "mirage-a1-v1",
+  "player": "A1",
+  "rounds": [
+    {
+      "end": 78918,
+      "focus": "1",
+      "id": "V01-R13",
+      "match": "V01",
+      "round": 13,
+      "sha256": "a777b4eb1bcb14933e81a289b5e659e2d07c46da9b4f73cfe6fd9acc97d5b21e",
+      "start": 75210,
+      "status": "none",
+      "marks": []
+    },
+    {
+      "end": 83336,
+      "focus": "1",
+      "id": "V01-R14",
+      "match": "V01",
+      "round": 14,
+      "sha256": "b40cac9fb0c69721662cca1dc94cbdb5a7d11ff5da8e516b792b83205540aa9d",
+      "start": 80198,
+      "status": "none",
+      "marks": []
+    },
+    {
+      "end": 89148,
+      "focus": "1",
+      "id": "V01-R15",
+      "match": "V01",
+      "round": 15,
+      "sha256": "243528ad91e6470b16ac96e2bdcd134fe690cf7d5018af85a6c1766486c7a6e4",
+      "start": 84616,
+      "status": "reviewed",
+      "marks": [
+        {
+          "tick": 85304,
+          "kind": "opportunity",
+          "ally": "Aliado 4",
+          "reason": "El jugador A4 se abre al medio y el se queda escondido, lo lógico, ya que era el primer apoyo de A4 era abrirse con él para intentar tomar la zona de cajas y tener mas presión en el medio o intentar una posible refrag.",
+          "before_site": false
+        }
+      ]
+    },
+    {
+      "end": 94947,
+      "focus": "1",
+      "id": "V01-R16",
+      "match": "V01",
+      "round": 16,
+      "sha256": "fd9f072607f0c1d1931fbec40c2f529b334d0f71d620e2fe573aa459e287ee8a",
+      "start": 90428,
+      "status": "none",
+      "marks": []
+    },
+    {
+      "end": 98330,
+      "focus": "1",
+      "id": "V01-R17",
+      "match": "V01",
+      "round": 17,
+      "sha256": "2593dbb1461094b627810757953c07c303513e8b092944cb5217d27c48f2e6fc",
+      "start": 96227,
+      "status": "none",
+      "marks": []
+    },
+    {
+      "end": 103767,
+      "focus": "1",
+      "id": "V01-R18",
+      "match": "V01",
+      "round": 18,
+      "sha256": "422f89a7b5bb201e99662ea6c508971728398a68dd5a1487054b11ef10fcd0a8",
+      "start": 99610,
+      "status": "none",
+      "marks": []
+    },
+    {
+      "end": 110313,
+      "focus": "1",
+      "id": "V01-R19",
+      "match": "V01",
+      "round": 19,
+      "sha256": "6a282c5d23bdecb99e6570e219da5396d56cc8bf70b72b3d3d9c887f963a2c6c",
+      "start": 105047,
+      "status": "none",
+      "marks": []
+    },
+    {
+      "end": 117023,
+      "focus": "1",
+      "id": "V01-R20",
+      "match": "V01",
+      "round": 20,
+      "sha256": "4d7f3e19a10a0b5b2302a6cefab3ecac82d4f9aa9efc411606a46f12bdd3e693",
+      "start": 111593,
+      "status": "none",
+      "marks": []
+    },
+    {
+      "end": 122508,
+      "focus": "1",
+      "id": "V01-R21",
+      "match": "V01",
+      "round": 21,
+      "sha256": "883da8fbf54e0325198e298b2e48a43a9898a57d80369b49f8101b87b87c08d7",
+      "start": 118303,
+      "status": "none",
+      "marks": []
+    },
+    {
+      "end": 129791,
+      "focus": "1",
+      "id": "V01-R22",
+      "match": "V01",
+      "round": 22,
+      "sha256": "fdd7b0d265b35aa1507e95575d2c6a6a85e811f119da7a6539c93b5a3ab4f42a",
+      "start": 123788,
+      "status": "none",
+      "marks": []
+    },
+    {
+      "end": 137096,
+      "focus": "1",
+      "id": "V01-R23",
+      "match": "V01",
+      "round": 23,
+      "sha256": "1949d8121a37f9a3caf55e26c1238f59edf8341492f177b34dd2978d26db7ab2",
+      "start": 131071,
+      "status": "none",
+      "marks": []
+    },
+    {
+      "end": 147691,
+      "focus": "1",
+      "id": "V01-R24",
+      "match": "V01",
+      "round": 24,
+      "sha256": "aeff6f69beb90cab7e8f4c3987b613c9b6249f00981f353be3ba197123e51648",
+      "start": 138376,
+      "status": "none",
+      "marks": []
+    },
+    {
+      "end": 156766,
+      "focus": "1",
+      "id": "V01-R25",
+      "match": "V01",
+      "round": 25,
+      "sha256": "e491594b23320624a11eb617bfc1fe914d21de3d09ec9b3e893d4a3c9eeb4a91",
+      "start": 149387,
+      "status": "none",
+      "marks": []
+    },
+    {
+      "end": 165854,
+      "focus": "1",
+      "id": "V01-R26",
+      "match": "V01",
+      "round": 26,
+      "sha256": "cbd56d597d8c17521f572a4faf8bb9e4f3e2dfe042c7b6a758922ef8ec3467d8",
+      "start": 158046,
+      "status": "none",
+      "marks": []
+    },
+    {
+      "end": 172869,
+      "focus": "1",
+      "id": "V01-R27",
+      "match": "V01",
+      "round": 27,
+      "sha256": "f450ee6144c7c4312b04f8d96e7ddb46f494dd297e9a9449ae2cad2c97c9c6eb",
+      "start": 167134,
+      "status": "reviewed",
+      "marks": [
+        {
+          "tick": 170440,
+          "kind": "opportunity",
+          "ally": null,
+          "reason": "Aquí cometen un error A1 y A3. A1 lleva el c4 y si muere, A1 y A4 están lejos para ofrecer apoyo. Deberían haber entrado antes A3 por si acaso, así puede hacer la primera toma de contacto.",
+          "before_site": false
+        }
+      ]
+    },
+    {
+      "end": 85221,
+      "focus": "1",
+      "id": "V02-R13",
+      "match": "V02",
+      "round": 13,
+      "sha256": "64dbf2f23e3c2a5c9d7ad10389d0e083508db7a46f1b3397cb0adec1b8d2ce22",
+      "start": 81866,
+      "status": "none",
+      "marks": []
+    },
+    {
+      "end": 87937,
+      "focus": "1",
+      "id": "V02-R14",
+      "match": "V02",
+      "round": 14,
+      "sha256": "39454a0ac60c8776252ef30e325e6f02d72d1f00309071f67faec0dce8972155",
+      "start": 86501,
+      "status": "none",
+      "marks": []
+    },
+    {
+      "end": 91647,
+      "focus": "1",
+      "id": "V02-R15",
+      "match": "V02",
+      "round": 15,
+      "sha256": "1620be783dbf55beb71059403a34e098c8e9ea5248085c7d6fd789745a7f0bd6",
+      "start": 89217,
+      "status": "none",
+      "marks": [
+        {
+          "tick": 90829,
+          "kind": "doubt",
+          "ally": null,
+          "reason": "Aquí los 3 terros están en ventana, es un error ya que hay que abrir líneas. Deberían almenos 1 de los 3, incluido A1, ir hacia la zona de furgoneta.",
+          "before_site": true
+        }
+      ]
+    },
+    {
+      "end": 98349,
+      "focus": "1",
+      "id": "V02-R16",
+      "match": "V02",
+      "round": 16,
+      "sha256": "1d9ca3e835823f6f3154cd769714fa59009add91ee773bdfff1c5e09a4df89ac",
+      "start": 92927,
+      "status": "reviewed",
+      "marks": [
+        {
+          "tick": 95586,
+          "kind": "opportunity",
+          "ally": null,
+          "reason": "En este caso, A4 ya esta cubriendo la zona de ventana, y en vez de entrar con A3 al punto de A, se queda en ratas mirando ventana. Aunque no tarda mucho en reaccionar. 1 segundo es clave en llegar bien o mal al punto. Se podría marcar como un error menor.",
+          "before_site": false
+        }
+      ]
+    },
+    {
+      "end": 105450,
+      "focus": "1",
+      "id": "V02-R17",
+      "match": "V02",
+      "round": 17,
+      "sha256": "26e5395fed11634cf76bfa77f2d7ffb9d3c3f9048bf981167f73c637ad080a9f",
+      "start": 99629,
+      "status": "reviewed",
+      "marks": [
+        {
+          "tick": 100970,
+          "kind": "opportunity",
+          "ally": null,
+          "reason": "Se detiene cuando A1 entra, en vez de entrar agresivo con el. Matan a su compañero y entonces decide entrar, pero ya no tiene tiempo para el refrag.",
+          "before_site": false
+        }
+      ]
+    },
+    {
+      "end": 113962,
+      "focus": "1",
+      "id": "V02-R18",
+      "match": "V02",
+      "round": 18,
+      "sha256": "a1b4e3109d9b31ccda4fb15ecd59f77d058ebbe3a25c4dc4368c27aec6df7745",
+      "start": 106730,
+      "status": "none",
+      "marks": []
+    },
+    {
+      "end": 122864,
+      "focus": "1",
+      "id": "V02-R19",
+      "match": "V02",
+      "round": 19,
+      "sha256": "2b7165f9d4b47ab4026badf966a5b1fe7b532da374768becb64209b5f2f079a7",
+      "start": 115242,
+      "status": "reviewed",
+      "marks": [
+        {
+          "tick": 116247,
+          "kind": "opportunity",
+          "ally": null,
+          "reason": "Esta entrada no es correcta. A1 se pone al lado de A4. Cuando tenia que avanzar y abrirse ocupando todo el ancho de medio para ganar control de mapa y meter presión desde mas puntos y no todos juntos. Pero todo el equipo en general hace lo mismo.",
+          "before_site": false
+        }
+      ]
+    },
+    {
+      "end": 128496,
+      "focus": "1",
+      "id": "V02-R20",
+      "match": "V02",
+      "round": 20,
+      "sha256": "b19f528ce4fd71a610bfa7fda262c8f97311521d3ef751d7bee94cb9cda76616",
+      "start": 124144,
+      "status": "none",
+      "marks": []
+    }
+  ]
+}

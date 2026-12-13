@@ -97,17 +97,18 @@ def test_saved_codes_remain_pending_until_steam_validates_them(setup_flow):
     assert len(outbound) == 1
 
 
-@pytest.mark.parametrize("path", ["/steam/onboarding", "/steam/discovery"])
+@pytest.mark.parametrize("path", ["/steam/onboarding", "/steam/discovery", "/steam/history-backfill"])
 def test_history_mutations_require_a_session(setup_flow, path):
     client, memory, outbound = setup_flow
     assert client.post(path, json=PAYLOAD).status_code == 401
     assert not memory.hashes and not outbound
 
 
-def test_history_mutations_reject_cross_origin_requests(setup_flow):
+@pytest.mark.parametrize("path", ["/steam/onboarding", "/steam/history-backfill"])
+def test_history_mutations_reject_cross_origin_requests(setup_flow, path):
     client, memory, outbound = setup_flow
     client.get("/test-session")
-    response = client.post("/steam/onboarding", json=PAYLOAD, headers={"origin": "https://attacker.example"})
+    response = client.post(path, json=PAYLOAD, headers={"origin": "https://attacker.example"})
     assert response.status_code == 403
     assert not memory.hashes and not outbound
 
@@ -143,6 +144,34 @@ def test_discovery_requires_history_credentials(setup_flow):
     client.get("/test-session")
     assert client.post("/steam/discovery").status_code == 409
     assert not outbound
+
+
+def test_backfill_reuses_credentials_and_leaves_the_sync_cursor_unchanged(setup_flow):
+    client, memory, outbound = setup_flow
+    client.get("/test-session")
+    assert client.post("/steam/onboarding", json=PAYLOAD).status_code == 202
+    key = f"{sharecodes.PIPELINE_NAMESPACE}:user:{STEAM_ID}:credentials"
+    original = memory.hashes[key].copy()
+    older_code = "CSGO-FFFFF-GGGGG-HHHHH-IIIII-JJJJJ"
+    assert client.post("/steam/history-backfill", json={"known_code": older_code}).status_code == 429
+    memory.locks.clear()
+    response = client.post("/steam/history-backfill", json={"known_code": f" {older_code} "})
+    assert response.status_code == 202
+    assert outbound[1] == ("/internal/v2/history-backfill", {
+        "steam_id": STEAM_ID, "known_code": older_code, "credential_version": original["version"],
+    })
+    assert PAYLOAD["auth_code"] not in json.dumps(outbound)
+    assert original == memory.hashes[key]
+    assert client.post("/steam/discovery").status_code == 429
+
+
+def test_backfill_requires_existing_credentials_and_only_accepts_a_sharecode(setup_flow):
+    client, memory, outbound = setup_flow
+    client.get("/test-session")
+    assert client.post("/steam/history-backfill", json={"known_code": PAYLOAD["known_code"]}).status_code == 409
+    for fields in ({"known_code": "N/A"}, {**PAYLOAD}, {"known_code": PAYLOAD["known_code"], "steam_id": "other"}):
+        assert client.post("/steam/history-backfill", json=fields).status_code == 422
+    assert not memory.hashes and not outbound
 
 
 def test_redis_failure_does_not_enqueue_or_expose_details(setup_flow, monkeypatch):

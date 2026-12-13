@@ -1,94 +1,162 @@
 # Archivo del AI Coach
 
-- [Tenencia C4 propia/aliada en C0 — 3E.15, 15 de septiembre de 2026](AI_COACH_SUPPORT_PREPARATION_C4_CONTEXT_PHASE_2026-09-15.md).
+Propuestas, instrumentos, versiones sustituidas e informes fechados. Todos describen su alcance original. Los acuerdos se conservan aunque su instrumento se archive; archivar no resuelve dependencias ni cierra fases. El [plan canónico](../../AI_COACH_IMPLEMENTATION_PLAN.md) mantiene el estado y la siguiente acción.
 
-- [Contexto causal del objetivo en C0 — 3E.14, 14 de septiembre de 2026](AI_COACH_SUPPORT_PREPARATION_OBJECTIVE_CONTEXT_PHASE_2026-09-14.md).
+El [índice activo](../../ai-coach/README.md) reúne el diseño, criterios y dependencias reutilizables. Los parámetros y recetas de este archivo no se ejecutan por estar enlazados. Los [recibos originales](../../evidence/) y [outputs](../../../outputs/README.md) conservan sus datos.
 
-- [Contexto físico en C0 — 3E.13, 14 de septiembre de 2026](AI_COACH_SUPPORT_PREPARATION_PHYSICAL_CONTEXT_PHASE_2026-09-14.md).
+## Revisiones humanas
 
-Este directorio conserva evidencia narrativa de ejecuciones y decisiones anteriores. **Archivo no significa fase cerrada.** Un informe puede registrar una implementación validada y un pendiente operativo; moverlo aquí no cambia ese estado.
+El [cuaderno final v90](StratAI_Plan_del_coach_v90.xlsx) conserva las 14 hojas, anotaciones, valoraciones y aclaraciones originales hasta IC118 (26/11/2026). Los [criterios de revisión](../../ai-coach/criterios-de-revision.md) permiten aplicarlos en jugadas reales. El [expediente de interpretación colectiva](interpretacion-colectiva-2026-09.md) conserva las hipótesis originales y sus correcciones.
 
-Para decidir qué hacer ahora, consulta el [plan activo](../../AI_COACH_IMPLEMENTATION_PLAN.md). El [índice de documentación](../../README.md) identifica los contratos y documentos vigentes. Las [evidencias JSON](../../evidence/) permanecen en su ubicación original; los informes las enlazan sin duplicarlas.
+## Versiones sustituidas y comparaciones
 
-## Propuestas ya ejecutadas
+- [Hoja de ruta v6.0 del 3 de diciembre de 2026](AI_COACH_IMPLEMENTATION_PLAN_v6.0_2026-12-03.md)
+- [Hoja de ruta v5.0 del 1 de diciembre de 2026](AI_COACH_IMPLEMENTATION_PLAN_v5.0_2026-12-01.md)
+- [Contrato de capacidades y datos del AI Coach](AI_COACH_CAPABILITY_AND_DATA_CONTRACT_v1.67_2026-10-10.md)
+- [Siguiente encuadre: memoria de experiencias para interpretación contextual](AI_COACH_CONTEXT_COMPARISON_PHASE_PROMPT_2026-10-17.md)
+- [Protocolo experimental de comparación contextual CS3](AI_COACH_CONTEXT_COMPARISON_PROTOCOL_2026-10-05.md)
+- [CS3: alcance de viabilidad comparada aceptado](AI_COACH_CONTEXT_COMPARISON_REVIEW_2026-10-05.md)
+- [Plan canónico de implementación del AI Coach](AI_COACH_IMPLEMENTATION_PLAN_v1.18_2026-09-05.md)
+- [Plan canónico de implementación del AI Coach](AI_COACH_IMPLEMENTATION_PLAN_v3.58_2026-10-17.md)
+- [Arquitectura del motor del AI Coach](AI_COACH_MODEL_ARCHITECTURE_v2.1_2026-09-17.md)
+- [Recorrido de rendimiento, evaluación y aprendizaje](AI_COACH_TECHNICAL_EVALUATION_PROTOCOL_2026-09-22.md)
 
-Estos encuadres se trasladaron del directorio activo el 3 de octubre de 2026. Sus criterios y fuentes se conservan; el plan canónico fija el estado actual.
+## Economía
 
-- [Primera propuesta del intérprete temporal](AI_COACH_TEMPORAL_INTERPRETER_PROPOSAL.md).
-- [Interpretación contextual de K1/K2](AI_COACH_REPLAY_CONTEXT_PROPOSAL_v0.1.md).
-- [Contexto disponible por bajas](AI_COACH_REVIEW_INFORMATION_CONTEXT_PROPOSAL.md).
-- [Alcance de bajas y arma causante](AI_COACH_KILL_CONTEXT_SCOPE.md).
+- [Conciliación monetaria 3D.8 — 8 de septiembre de 2026](AI_COACH_ECONOMY_CASHFLOW_RECONCILIATION_PHASE_2026-09-08.md)
+- [Paso 3A — Estado económico causal](AI_COACH_ECONOMY_CAUSAL_STATE_PHASE_2026-09-05.md)
+- [Entradas económicas y vida de objeto 3D.7 — 8 de septiembre de 2026](AI_COACH_ECONOMY_ENTRY_IDENTITY_LINK_PHASE_2026-09-08.md)
+- [Auditoría del vínculo exacto entre demo y assets — 3D.2E](AI_COACH_ECONOMY_EXACT_ASSET_BINDING_PHASE_2026-09-06.md)
+- [Paso 3B: frontera inicial y correspondencia de rondas](AI_COACH_ECONOMY_INITIAL_COVERAGE_AND_ROUND_LINK_PHASE_2026-09-05.md)
+- [Identidad y relojes económicos 3D.5 — 6 de septiembre de 2026](AI_COACH_ECONOMY_NATIVE_IDENTITY_AND_TIME_PHASE_2026-09-06.md)
+- [Contexto económico nativo — 3D.2B](AI_COACH_ECONOMY_NATIVE_RULE_CONTEXT_PHASE_2026-09-06.md)
+- [Fuentes económicas nativas y reconstrucción por objeto — 3D.1](AI_COACH_ECONOMY_NATIVE_SOURCES_PHASE_2026-09-06.md)
+- [Paso 3C: oportunidades económicas y ejecución factual](AI_COACH_ECONOMY_OPPORTUNITY_CONTRACT_PHASE_2026-09-06.md)
+- [Suficiencia económica por oportunidad 3D.4 — 6 de septiembre de 2026](AI_COACH_ECONOMY_OPPORTUNITY_SUFFICIENCY_PHASE_2026-09-06.md)
+- [Reconciliación de tenencia 3D.6 — 8 de septiembre de 2026](AI_COACH_ECONOMY_OWNERSHIP_PHASE_2026-09-08.md)
+- [Manifiesto nativo de recursos de sesión — fase 3D.2D](AI_COACH_ECONOMY_RESOURCE_MANIFEST_PHASE_2026-09-06.md)
+- [Referencias económicas históricas y comprobación — 3D.2](AI_COACH_ECONOMY_RULE_REFERENCES_PHASE_2026-09-06.md)
+- [Datos nativos de sesión — 3D.2C](AI_COACH_ECONOMY_SESSION_PAYLOAD_PHASE_2026-09-06.md)
+- [Traza económica 3D.3 — 6 de septiembre de 2026](AI_COACH_ECONOMY_TRANSACTION_TRACE_PHASE_2026-09-06.md)
 
-## Registros de ejecución
+## Apoyo y preparación
 
-Los conteos, versiones y resultados de cada informe describen su fecha y alcance. No autorizan nuevas descargas, entrenamiento, reprocesado, publicación ni promoción.
+- [Preparación de la rúbrica de entrada y apoyo](AI_COACH_ENTRY_SUPPORT_RUBRIC_PHASE_2026-09-17.md)
+- [Cierre 3E.6B — origen, duración y progreso nativo del plantado](AI_COACH_SUPPORT_ATTEMPT_ORIGIN_PHASE_2026-09-09.md)
+- [Cierre 3E.5 — tenencia causal de C4 propia o aliada](AI_COACH_SUPPORT_C4_PHASE_2026-09-09.md)
+- [Anclaje factual de apoyo — cierre 3E.1](AI_COACH_SUPPORT_CAUSAL_ANCHOR_PHASE_2026-09-09.md)
+- [Cierre 3E.8: movimiento y suelo nativos propios y aliados](AI_COACH_SUPPORT_NATIVE_MOTION_PHASE_2026-09-10.md)
+- [Contexto NAV de apoyo — cierre 3E.3](AI_COACH_SUPPORT_NAVIGATION_CONTEXT_PHASE_2026-09-09.md)
+- [Cierre 3E.6 — relojes causales nativos del objetivo](AI_COACH_SUPPORT_OBJECTIVE_CLOCK_PHASE_2026-09-09.md)
+- [Cierre 3E.4 — contexto causal del objetivo](AI_COACH_SUPPORT_OBJECTIVE_CONTEXT_PHASE_2026-09-09.md)
+- [Cierre 3E.7: posición nativa del objetivo y disponibilidad legal](AI_COACH_SUPPORT_OBJECTIVE_POSITION_PHASE_2026-09-10.md)
+- [Contexto físico de apoyo — cierre 3E.2](AI_COACH_SUPPORT_PHYSICAL_CONTEXT_PHASE_2026-09-09.md)
+- [Preparación anterior a la ejecución — cierre documental 3E.11](AI_COACH_SUPPORT_PRE_ENTRY_PROTOCOL_PHASE_2026-09-12.md)
+- [Origen y progreso nativo del plantado en C0 — cierre 3E.17](AI_COACH_SUPPORT_PREPARATION_ATTEMPT_ORIGIN_PHASE_2026-09-15.md)
+- [Tenencia causal propia/aliada de C4 en C0 — cierre 3E.15](AI_COACH_SUPPORT_PREPARATION_C4_CONTEXT_PHASE_2026-09-15.md)
+- [Censo prospectivo de preparación C0 — cierre 3E.12](AI_COACH_SUPPORT_PREPARATION_CENSUS_PHASE_2026-09-13.md)
+- [Cobertura conjunta y dependencias C0 — cierre 3E.22](AI_COACH_SUPPORT_PREPARATION_JOINT_COVERAGE_PHASE_2026-09-16.md)
+- [Movimiento nativo propio y aliado en C0 — cierre 3E.19](AI_COACH_SUPPORT_PREPARATION_NATIVE_MOTION_PHASE_2026-09-15.md)
+- [Relojes causales del objetivo en C0 — cierre 3E.16](AI_COACH_SUPPORT_PREPARATION_OBJECTIVE_CLOCK_PHASE_2026-09-15.md)
+- [Contexto causal del objetivo en C0 — cierre 3E.14](AI_COACH_SUPPORT_PREPARATION_OBJECTIVE_CONTEXT_PHASE_2026-09-14.md)
+- [Posición legal del objetivo en C0 — cierre 3E.18](AI_COACH_SUPPORT_PREPARATION_OBJECTIVE_POSITION_PHASE_2026-09-15.md)
+- [Contexto físico propio/aliado en C0 — cierre 3E.13](AI_COACH_SUPPORT_PREPARATION_PHYSICAL_CONTEXT_PHASE_2026-09-14.md)
+- [Entradas visuales propias y aliadas en C0 — cierre 3E.21](AI_COACH_SUPPORT_PREPARATION_VISUAL_CONTACT_PHASE_2026-09-15.md)
+- [Temporización nativa propia y aliada en C0 — cierre 3E.20](AI_COACH_SUPPORT_PREPARATION_WEAPON_TIMING_PHASE_2026-09-15.md)
+- [Entradas visuales en el corte support — fase 3E.10](AI_COACH_SUPPORT_VISUAL_CONTACT_PHASE_2026-09-12.md)
+- [Cierre 3E.9: temporización nativa del arma propia y aliada](AI_COACH_SUPPORT_WEAPON_TIMING_PHASE_2026-09-11.md)
 
-| Tema | Informes |
-|---|---|
-| Corpus y ejemplos | [Auditoría Mirage 44](AI_COACH_MIRAGE_44_DATA_AUDIT_2026-08-27.md), [DecisionExample y TaskEligibility](AI_COACH_DECISION_EXAMPLE_PHASE_2026-08-27.md) |
-| Contacto visual y navegación | [Contacto observed](AI_COACH_OBSERVED_VISUAL_CONTACT_PHASE_2026-08-28.md), [NAV inicial](AI_COACH_NAV_REACHABILITY_PATH_ETA_PHASE_2026-08-28.md), [Corrección contextual de ETA](AI_COACH_ETA_CONTEXT_AND_SINGLE_DEMO_SMOKE_PHASE_2026-08-28.md) |
-| Integración | [Validación de una demo con prefijo visual](AI_COACH_FULL_SINGLE_DEMO_VALIDATION_2026-08-28.md), [Validación de la partida completa](AI_COACH_FULL_MATCH_VALIDATION_2026-08-28.md) |
-| Ledgers factuales | [Arma, ammo y reload](AI_COACH_WEAPON_AMMO_RELOAD_PHASE_2026-08-28.md), [Velocidad inicial de utilidad](AI_COACH_UTILITY_INITIAL_VELOCITY_PHASE_2026-08-28.md), [Última posición conocida y edad](AI_COACH_LAST_KNOWN_POSITION_INFORMATION_AGE_PHASE_2026-08-29.md) |
-| Paquetes espaciales parciales | [Ángulos](AI_COACH_MULTIMAP_EXPOSURE_ANGLES_MIRAGE_REFERENCE_PHASE_2026-08-29.md), [Cobertura](AI_COACH_MULTIMAP_COVER_MIRAGE_REFERENCE_PHASE_2026-08-31.md), [Rutas de salida](AI_COACH_MULTIMAP_EXIT_ROUTE_MIRAGE_REFERENCE_PHASE_2026-08-31.md) |
-| Revisión humana y corrección metodológica | [Instrumento v1](AI_COACH_SPATIAL_HUMAN_REVIEW_PROTOCOL_MIRAGE_PILOT_PHASE_2026-09-01.md), [Reparación visual v2](AI_COACH_SPATIAL_CONTEXTUAL_REVIEW_INSTRUMENT_REPAIR_2026-09-02.md), [Corrección del ground truth táctico](AI_COACH_TACTICAL_GROUND_TRUTH_PLAN_CORRECTION_2026-09-03.md) |
-| Frontera factual y materialización | [Separación factual/táctica 1B.11](AI_COACH_SPATIAL_FACT_BOUNDARY_PHASE_2026-09-04.md), [Materialización candidata 1B.12](AI_COACH_SPATIAL_FACTS_CANONICAL_MATERIALIZATION_PHASE_2026-09-05.md) |
-| Diseño del piloto | [Entrega documental del paso 2](AI_COACH_INITIAL_PILOT_DESIGN_PHASE_2026-09-05.md); no equivale a validación humana ni a piloto implementado |
-| Estado económico causal | [Implementación, validación y cierre 3A](AI_COACH_ECONOMY_CAUSAL_STATE_PHASE_2026-09-05.md); ausencia de la salida temporal verificada |
-| Frontera inicial y rondas económicas | [Implementación y validación 3B](AI_COACH_ECONOMY_INITIAL_COVERAGE_AND_ROUND_LINK_PHASE_2026-09-05.md); limpieza cerrada por ausencia verificada tras la comunicación del usuario |
-| Oportunidades y ejecución económica | [Contrato implementado y validado 3C](AI_COACH_ECONOMY_OPPORTUNITY_CONTRACT_PHASE_2026-09-06.md); limpieza cerrada; compras itemizadas y reglas compatibles aún sin acreditar |
-| Fuentes económicas nativas | [Implementación y validación 3D.1](AI_COACH_ECONOMY_NATIVE_SOURCES_PHASE_2026-09-06.md); limpieza pendiente por rechazo automático; reglas y transacciones completas pendientes |
-| Referencias económicas históricas | [Paquete y comprobador 3D.2](AI_COACH_ECONOMY_RULE_REFERENCES_PHASE_2026-09-06.md); compatibilidad efectiva pendiente; limpieza pendiente por rechazo automático |
-| Contexto económico nativo | [Selector, lector y comprobador 3D.2B](AI_COACH_ECONOMY_NATIVE_RULE_CONTEXT_PHASE_2026-09-06.md); 22 variables y contadores nativos observados; compatibilidad completa pendiente |
-| Configuración binaria de sesión | [Extracción y validación 3D.2C](AI_COACH_ECONOMY_SESSION_PAYLOAD_PHASE_2026-09-06.md); VBKV con claves repetidas; formato del manifiesto y vínculo exacto con assets pendientes; limpieza rechazada |
-| Manifiesto nativo de recursos | [Codec y referencias 3D.2D](AI_COACH_ECONOMY_RESOURCE_MANIFEST_PHASE_2026-09-06.md); framing/LZSS acreditados en el fixture; vínculo exacto y reglas económicas pendientes |
-| Procedencia exacta de assets | [Auditoría y dependencia 3D.2E](AI_COACH_ECONOMY_EXACT_ASSET_BINDING_PHASE_2026-09-06.md); referencias de distribución y transformación aclaradas; compatibilidad pendiente de material; continuación independiente en transacciones |
+## Revisión experta e instrumentos
 
-| Traza de canales económicos | [Selector y validación 3D.3](AI_COACH_ECONOMY_TRANSACTION_TRACE_PHASE_2026-09-06.md); eventos, actualizaciones y heurísticas separados; transacciones itemizadas pendientes |
-| Suficiencia por oportunidad económica | [Auditoría 3D.4](AI_COACH_ECONOMY_OPPORTUNITY_SUFFICIENCY_PHASE_2026-09-06.md); 50 oportunidades, tres equipos iniciales completos, cero comparaciones habilitadas |
-| Identidad y relojes económicos | [Selector y validación 3D.5](AI_COACH_ECONOMY_NATIVE_IDENTITY_AND_TIME_PHASE_2026-09-06.md); series, vidas y relojes verificados; tenencia conjunta y transacciones pendientes |
-| Tenencia económica observada | [Selector y validación 3D.6](AI_COACH_ECONOMY_OWNERSHIP_PHASE_2026-09-08.md); 213 cambios entre cortes compatibles; causas transaccionales pendientes |
-| Entradas económicas y objetos | [Selector y validación 3D.7](AI_COACH_ECONOMY_ENTRY_IDENTITY_LINK_PHASE_2026-09-08.md); vínculos por corte común y coste nativo; causa transaccional pendiente |
-| Flujos monetarios y entradas | [Conciliación y validación 3D.8](AI_COACH_ECONOMY_CASHFLOW_RECONCILIATION_PHASE_2026-09-08.md); movimientos, multiplicidad, descensos y residuos; causa transaccional pendiente |
-| Anclaje factual de apoyo | [Selección causal y validación 3E.1](AI_COACH_SUPPORT_CAUSAL_ANCHOR_PHASE_2026-09-09.md); aumento de separación, prefijo propio/aliado, casos sin muerte y límites de entrada/contexto |
-| Contexto físico de apoyo | [Observaciones y validación 3E.2](AI_COACH_SUPPORT_PHYSICAL_CONTEXT_PHASE_2026-09-09.md); movimiento medio, orientación, postura y arma en anclajes conservados, con ausencias explícitas |
+- [Recepción de revisión experta ICT-D1](AI_COACH_COLLECTIVE_TACTICAL_EXPERT_REVIEW_2026-09-17.md)
+- [Primeras fichas de interpretación táctica colectiva](AI_COACH_COLLECTIVE_TACTICAL_REVIEW_CARDS.md)
+- [Cierre de inventario y revisión contextual — 23 de septiembre de 2026](AI_COACH_CONTEXTUAL_REVIEW_COMPLETION_2026-09-23.md)
+- [Corrección de las fichas de revisión R1/R2](AI_COACH_CONTEXTUAL_REVIEW_PRESENTATION_2026-09-23.md)
+- [E01: primera lectura y diagnóstico de contexto](AI_COACH_E01_EXPERT_READING_2026-09-24.md)
+- [E02: defensa de bomba y recuento de vivos — 25/09/2026](AI_COACH_E02_EXPERT_READING_2026-09-25.md)
+- [Preguntas de criterio para el coach](AI_COACH_EXPERT_QUESTIONS.md)
+- [Revisión experta de F01-K1 v0.2](AI_COACH_F01_K1_EXPERT_REVIEW_2026-09-17.md)
+- [Preparación de F01-K1 v0.2](AI_COACH_F01_K1_PREPARATION_PHASE_2026-09-17.md)
+- [F01-K1 v0.2 — una situación real para revisar juntos](AI_COACH_F01_K1_REVIEW_v0.2.md)
+- [Recepción de la lectura experta de F01-K2 v0.2](AI_COACH_F01_K2_EXPERT_REVIEW_2026-09-17.md)
+- [Preparación de F01-K2 v0.2](AI_COACH_F01_K2_PREPARATION_PHASE_2026-09-17.md)
+- [F01-K2 v0.2 — qué cambia respecto al primer corte](AI_COACH_F01_K2_REVIEW_v0.2.md)
+- [C4 caído en el mapa y contexto en Estado y eventos — 28/09/2026](AI_COACH_GROUND_C4_REVIEW_2026-09-28.md)
+- [Recepción del encuadre experto ICT-I1](AI_COACH_ICT_I1_EXPERT_REVIEW_2026-09-21.md)
+- [ICT-I1.B — corrección experta del radar](AI_COACH_ICT_I1B_EXPERT_CORRECTION_2026-09-22.md)
+- [Recepción de criterios Q1 del experto](AI_COACH_Q1_EXPERT_REVIEW_2026-09-17.md)
+- [Primera lectura táctica de R1 — 23 de septiembre de 2026](AI_COACH_R1_EXPERT_READING_2026-09-23.md)
+- [Por qué el detector se abstuvo en R2 — 24 de septiembre de 2026](AI_COACH_R2_DETECTOR_DIAGNOSIS_2026-09-24.md)
+- [Lectura experta de R2 — 24 de septiembre de 2026](AI_COACH_R2_EXPERT_READING_2026-09-24.md)
+- [Sitio restringido para varios revisores — 25 de septiembre de 2026](AI_COACH_RESTRICTED_REVIEW_SITE_2026-09-25.md)
+- [Lote de revisión TP10: E03–E36 — 25 de septiembre de 2026](AI_COACH_REVIEW_BATCH_PREPARATION_2026-09-25.md)
+- [Contexto de bajas en las fichas; contactos todavía sin fuente atribuida](AI_COACH_REVIEW_INFORMATION_CONTEXT_2026-09-26.md)
+- [Contexto de bajas y rivales para revisar las jugadas](AI_COACH_REVIEW_INFORMATION_CONTEXT_PROPOSAL.md)
+- [Revisión junto al mapa y contexto de combate/C4 — 28 de septiembre de 2026](AI_COACH_REVIEW_WORKSPACE_2026-09-28.md)
+- [Formulario de tres campos y preparación del contexto de información](AI_COACH_SIMPLE_REVIEW_FORM_2026-09-26.md)
+- [Revisión centrada en una situación — 26 de septiembre de 2026](AI_COACH_SITUATION_REVIEW_2026-09-26.md)
+- [Reparación del instrumento de revisión espacial situada](AI_COACH_SPATIAL_CONTEXTUAL_REVIEW_INSTRUMENT_REPAIR_2026-09-02.md)
+- [Fase 1B.10 — protocolo humano espacial y lote piloto Mirage](AI_COACH_SPATIAL_HUMAN_REVIEW_PROTOCOL_MIRAGE_PILOT_PHASE_2026-09-01.md)
+- [Vivos de ambos equipos y resumen factual — 25/09/2026](AI_COACH_TEAM_STATUS_REVIEW_2026-09-25.md)
+- [Corrección de la distribución de las fichas — 28/09/2026](AI_COACH_THREE_COLUMN_REVIEW_2026-09-28.md)
+- [Revisión web sin cuenta y con respuestas persistentes](AI_COACH_WEB_REVIEW_COLLECTION_2026-09-26.md)
 
-Los instrumentos espaciales v1/v2 se conservan como antecedentes y QA visual; no son fuentes autorizadas de ground truth. El informe 1B.12 conserva el pendiente y los rechazos de limpieza originales, junto con su cierre posterior por ausencia verificada.
+## Información, geometría y contexto
 
-Informe de apoyo 3E.4: [contexto público del objetivo validado; apoyo completo pendiente](AI_COACH_SUPPORT_OBJECTIVE_CONTEXT_PHASE_2026-09-09.md).
+- [Cierre técnico del intérprete contextual — 23 de septiembre de 2026](AI_COACH_CONTEXTUAL_INTERPRETER_PHASE_2026-09-23.md)
+- [Evaluación técnica contextual en siete partidas — 23 de septiembre de 2026](AI_COACH_CONTEXTUAL_MULTIMATCH_PHASE_2026-09-23.md)
+- [Separación de las partidas de evaluación — 23 de septiembre de 2026](AI_COACH_CONTEXTUAL_SEPARATION_PHASE_2026-09-23.md)
+- [Cierre: ETA contextual y validación real con una demo](AI_COACH_ETA_CONTEXT_AND_SINGLE_DEMO_SMOKE_PHASE_2026-08-28.md)
+- [Información deducible de granadas — propuesta v0.1](AI_COACH_GRENADE_INFORMATION_SCOPE_v0.1.md)
+- [ICT-I1.B — propuesta de atribución de información](AI_COACH_ICT_I1B_INFORMATION_ATTRIBUTION_PROPOSAL.md)
+- [Feed, arma causante y posiciones del evento de baja](AI_COACH_KILL_CONTEXT_2026-09-26.md)
+- [Contexto rival a partir de bajas](AI_COACH_KILL_CONTEXT_SCOPE.md)
+- [E01: exclusión de la ronda de cuchillos](AI_COACH_KNIFE_ROUND_EXCLUSION_2026-09-25.md)
+- [Cierre de fase 1B.6 — última posición conocida y edad de información causales](AI_COACH_LAST_KNOWN_POSITION_INFORMATION_AGE_PHASE_2026-08-29.md)
+- [Cierre 1B.8 — contrato multimapa de cobertura y referencia parcial Mirage](AI_COACH_MULTIMAP_COVER_MIRAGE_REFERENCE_PHASE_2026-08-31.md)
+- [Cierre 1B.9 — contrato multimapa de rutas de salida y referencia parcial Mirage](AI_COACH_MULTIMAP_EXIT_ROUTE_MIRAGE_REFERENCE_PHASE_2026-08-31.md)
+- [Cierre de fase 1B.7 — contrato multimapa de ángulos de exposición y referencia Mirage](AI_COACH_MULTIMAP_EXPOSURE_ANGLES_MIRAGE_REFERENCE_PHASE_2026-08-29.md)
+- [Reparación AUD-C01 — diagnóstico NAV y evidencia física](AI_COACH_NAV_BOUNDARY_REPAIR_2026-09-20.md)
+- [Cierre de reachability, path distance y travel time causales](AI_COACH_NAV_REACHABILITY_PATH_ETA_PHASE_2026-08-28.md)
+- [Cierre de contacto visual causal observed — 28 de agosto de 2026](AI_COACH_OBSERVED_VISUAL_CONTACT_PHASE_2026-08-28.md)
+- [ICT-I1.R2 — preparación contextual cerrada](AI_COACH_REPLAY_CONTEXT_PREPARATION_2026-09-23.md)
+- [Interpretación contextual desde replay — ICT-I1.R2](AI_COACH_REPLAY_CONTEXT_PROPOSAL_v0.1.md)
+- [Contexto de ronda y reloj nativo de las fichas — 25/09/2026](AI_COACH_ROUND_CONTEXT_AND_CLOCK_2026-09-25.md)
+- [Sonido e información posible — propuesta v0.1](AI_COACH_SOUND_INFORMATION_SCOPE_v0.1.md)
+- [Auditoría de fuentes sonoras nativas v0.1](AI_COACH_SOUND_NATIVE_SOURCE_AUDIT_v0.1.md)
+- [Propuesta de perfil de alcances sonoros v0.1](AI_COACH_SOUND_RANGE_PROFILE_PROPOSAL_v0.1.md)
+- [Cierre 1B.11 — frontera entre hechos espaciales y juicio táctico](AI_COACH_SPATIAL_FACT_BOUNDARY_PHASE_2026-09-04.md)
+- [Fase 1B.12 — materialización canónica candidata de hechos espaciales](AI_COACH_SPATIAL_FACTS_CANONICAL_MATERIALIZATION_PHASE_2026-09-05.md)
+- [Fase 1B.12 — pendiente operativo de limpieza y cierre](AI_COACH_SPATIAL_FACTS_CANONICAL_MATERIALIZATION_PHASE_PROMPT_2026-09-05.md)
+- [Corrección del plan de ground truth táctico — 3 de septiembre de 2026](AI_COACH_TACTICAL_GROUND_TRUTH_PLAN_CORRECTION_2026-09-03.md)
+- [Actualización temporal del intérprete contextual](AI_COACH_TEMPORAL_PERSISTENCE_2026-09-24.md)
+- [Persistencia y revisión temporal — criterio y alcance acordados](AI_COACH_TEMPORAL_PERSISTENCE_PROPOSAL.md)
+- [Cierre: velocidad inicial causal del proyectil de utilidad](AI_COACH_UTILITY_INITIAL_VELOCITY_PHASE_2026-08-28.md)
+- [Cierre: arma activa, munición y reload causales a 16 Hz](AI_COACH_WEAPON_AMMO_RELOAD_PHASE_2026-08-28.md)
 
-Informe de apoyo 3E.5: [tenencia causal de C4 validada; posición del portador separada de la bomba física](AI_COACH_SUPPORT_C4_PHASE_2026-09-09.md).
+## Evaluación e integración
 
-Informe de apoyo 3E.6: [relojes causales, cuentas atrás y márgenes nativos validados](AI_COACH_SUPPORT_OBJECTIVE_CLOCK_PHASE_2026-09-09.md).
-
-Informe de apoyo 3E.6B: [origen, duración y progreso nativo del plantado validados](AI_COACH_SUPPORT_ATTEMPT_ORIGIN_PHASE_2026-09-09.md).
-
-Informe de apoyo 3E.7: [posición nativa del objetivo y disponibilidad legal validadas](AI_COACH_SUPPORT_OBJECTIVE_POSITION_PHASE_2026-09-10.md); attachment transportado y observación de C4 caída conservan dependencias.
-
-Informe de apoyo 3E.8: [movimiento y suelo nativos propios/aliados validados](AI_COACH_SUPPORT_NATIVE_MOTION_PHASE_2026-09-10.md); velocidad instantánea pendiente de fuente positiva, sin sustituirla por velocidad base o histórica.
-
-## Instantáneas históricas no ejecutables
-
-- [Plan v1.18](AI_COACH_IMPLEMENTATION_PLAN_v1.18_2026-09-05.md): conserva la organización, los gates y el historial anteriores. Sus marcas de estado y su siguiente acción no rigen el trabajo actual.
-- [Prompt anterior de 1B.12](AI_COACH_SPATIAL_FACTS_CANONICAL_MATERIALIZATION_PHASE_PROMPT_2026-09-05.md): conserva la instrucción histórica de limpieza y sus límites. No es un prompt activo ni acredita que la limpieza se haya realizado.
-
-Los enlaces internos se ajustan al archivo para que la evidencia siga siendo localizable. Esta corrección de rutas no altera los resultados de las ejecuciones ni sustituye sus artefactos originales.
-
-Informe de apoyo 3E.9: [plazo nativo del servicio de armas propio/aliado validado](AI_COACH_SUPPORT_WEAPON_TIMING_PHASE_2026-09-11.md); ticks/fracciones del arma pendientes de codec y dominio acreditados, sin inferir readiness completa.
-
-Informe de apoyo 3E.10: [entradas visuales nativas y diagnósticos validados](AI_COACH_SUPPORT_VISUAL_CONTACT_PHASE_2026-09-12.md); contacto legal permanece indisponible por falta de fuentes suficientes de oclusión visual, humo y flash.
-
-Informe de apoyo 3E.11: [diseño prospectivo de preparación C0 congelado y ensayado](AI_COACH_SUPPORT_PRE_ENTRY_PROTOCOL_PHASE_2026-09-12.md); sin cambios runtime ni nuevos parses, con entrada física y compromiso táctico todavía no acreditados.
-
-Informe de apoyo 3E.12: [censo prospectivo C0 materializado y validado](AI_COACH_SUPPORT_PREPARATION_CENSUS_PHASE_2026-09-13.md), con 86 schemas/19 razones; entrada física, compromiso y contexto físico del nuevo T0 siguen pendientes.
-
-- [Cierre 3E.16: relojes del objetivo C0](AI_COACH_SUPPORT_PREPARATION_OBJECTIVE_CLOCK_PHASE_2026-09-15.md)
-
-- [Cierre 3E.17: origen de plantado C0](AI_COACH_SUPPORT_PREPARATION_ATTEMPT_ORIGIN_PHASE_2026-09-15.md)
-
-- [Cierre 3E.18: posición legal del objetivo C0](AI_COACH_SUPPORT_PREPARATION_OBJECTIVE_POSITION_PHASE_2026-09-15.md)
-
-- [Cierre 3E.19: movimiento nativo propio y aliado C0](AI_COACH_SUPPORT_PREPARATION_NATIVE_MOTION_PHASE_2026-09-15.md)
-
-- [Cierre 3E.20: temporización nativa propia y aliada C0](AI_COACH_SUPPORT_PREPARATION_WEAPON_TIMING_PHASE_2026-09-15.md)
-
-- [Cierre 3E.21: entradas visuales propias y aliadas C0](AI_COACH_SUPPORT_PREPARATION_VISUAL_CONTACT_PHASE_2026-09-15.md)
+- [Entrega de las fases posteriores a la auditoría](AI_COACH_AUDIT_FOLLOWUP_2026-09-20.md)
+- [Preparación documental ICT-D1: interpretación táctica colectiva](AI_COACH_COLLECTIVE_TACTICAL_DESIGN_PHASE_2026-09-17.md)
+- [Cierre de fase — `DecisionExample` y `TaskEligibility`](AI_COACH_DECISION_EXAMPLE_PHASE_2026-08-27.md)
+- [Alineación documental AUD-D01/D02/D03](AI_COACH_DOCUMENTARY_REPAIR_2026-09-20.md)
+- [Validación del AI Coach sobre una partida completa](AI_COACH_FULL_MATCH_VALIDATION_2026-08-28.md)
+- [Validación integral del AI Coach con una sola demo](AI_COACH_FULL_SINGLE_DEMO_VALIDATION_2026-08-28.md)
+- [Ampliación del mapa y aprovechamiento de la ventana — 28/09/2026](AI_COACH_FULL_WIDTH_MAP_2026-09-28.md)
+- [Cierre ICT-I1.A — 21 de septiembre de 2026](AI_COACH_ICT_I1A_PHASE_2026-09-21.md)
+- [Preparación ICT-I1.B — 22 de septiembre de 2026](AI_COACH_ICT_I1B_PREPARATION_2026-09-22.md)
+- [ICT-I1.B1 — comprobación real del canal de spotting](AI_COACH_ICT_I1B_SPOTTING_PROBE_2026-09-22.md)
+- [Preparación de TP10: censo y protocolo de evaluación](AI_COACH_INDEPENDENT_EVALUATION_PREPARATION_2026-09-24.md)
+- [Evaluación del intérprete temporal: protocolo de selección y revisión](AI_COACH_INDEPENDENT_EVALUATION_PROTOCOL.md)
+- [Cierre documental — Diseño del primer piloto](AI_COACH_INITIAL_PILOT_DESIGN_PHASE_2026-09-05.md)
+- [Auditoría integral de StratAI — 17–19 de septiembre de 2026](AI_COACH_INTEGRAL_AUDIT_2026-09-19.md)
+- [Auditoría cuantitativa AI Coach — Mirage 44](AI_COACH_MIRAGE_44_DATA_AUDIT_2026-08-27.md)
+- [Reparación AUD-F01 — compatibilidad Node → Go → validador](AI_COACH_PIPELINE_VERSION_REPAIR_2026-09-20.md)
+- [Preparación del contraste con el radar del jugador](AI_COACH_RADAR_HUD_CONTRAST_PREPARATION_2026-09-22.md)
+- [ICT-I1.R1 — informe descriptivo desde la replay real](AI_COACH_REPLAY_DESCRIPTION_REPORT_2026-09-22.md)
+- [Corrección de alcance: análisis desde la replay](AI_COACH_REPLAY_ONLY_SCOPE_CORRECTION_2026-09-22.md)
+- [Reparación AUD-O01 — estilo y requisito Go](AI_COACH_STYLE_REQUIREMENT_REPAIR_2026-09-20.md)
+- [Primer intérprete descriptivo temporal — propuesta ICT-I1](AI_COACH_TEMPORAL_INTERPRETER_PROPOSAL.md)
+- [Primera evaluación técnica en varias demos — 22 de septiembre de 2026](AI_COACH_TEMPORAL_MULTIDEMO_EVALUATION_2026-09-22.md)
+- [Optimización del registro temporal — 22 de septiembre de 2026](AI_COACH_TEMPORAL_PERFORMANCE_2026-09-22.md)
+- [Lote TP10: preparación técnica de la revisión](AI_COACH_TP10_PILOT_2026-09-24.md)

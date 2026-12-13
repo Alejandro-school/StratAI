@@ -9,6 +9,7 @@ Esta guía permite entender el repositorio y preparar un primer cambio. No neces
 3. Lee el estado y la siguiente acción del [plan canónico](AI_COACH_IMPLEMENTATION_PLAN.md). Es la única fuente de progreso y prioridades.
 4. Usa el [mapa del repositorio](repository-structure.md) y el README del módulo que vayas a modificar.
 5. Abre el contrato del área desde el [índice de contratos](contracts/README.md) cuando tu cambio afecte a datos o a la comunicación entre módulos.
+6. Para desarrollar el coach, usa el [procedimiento de desarrollo y validación](operations/ai-coach-development-workflow.md): concreta el alcance, aplica las comprobaciones pertinentes y registra el cierre. El plan conserva el orden y la siguiente acción.
 
 ## Elegir un punto de entrada
 

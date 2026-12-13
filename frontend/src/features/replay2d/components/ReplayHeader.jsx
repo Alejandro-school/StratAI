@@ -3,6 +3,7 @@ import { formatClock } from "../domain/replayModel";
 
 export function ReplayHeader({
   roundIndex,
+  isolated = false,
   rounds,
   frame,
   ctScore,
@@ -27,19 +28,19 @@ export function ReplayHeader({
           <ChevronLeft size={16} />
         </button>
         <span className="r2-kicker">Ronda</span>
-        <strong>{roundIndex}</strong>
-        <span className="r2-round-total">/ {rounds.length}</span>
+        <strong>{isolated ? rounds[0].round : roundIndex}</strong>
+        {!isolated && <span className="r2-round-total">/ {rounds.length}</span>}
         <button type="button" aria-label="Ronda siguiente" onClick={() => onRoundChange(roundIndex + 1)} disabled={roundIndex >= rounds.length}>
           <ChevronRight size={16} />
         </button>
       </div>
-      <div className="r2-score" aria-label={`Marcador CT ${ctScore}, T ${tScore}`}>
+      {isolated ? <span /> : <div className="r2-score" aria-label={`Marcador CT ${ctScore}, T ${tScore}`}>
         <span className="ct">CT</span>
         <strong>{ctScore}</strong>
         <i>:</i>
         <strong>{tScore}</strong>
         <span className="t">T</span>
-      </div>
+      </div>}
       <div className="r2-round-state">
         <span className="r2-objective-status">C4 {objectiveLabel}{carrier ? ` · ${carrier.name}` : ""}
           <small>{bomb?.objective_phase === "resolved" ? (bomb.was_planted_this_round ? "Hubo plantado" : "Objetivo cerrado")

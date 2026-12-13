@@ -1,0 +1,7 @@
+# Index maintained source, not copies from historical executions.
+/outputs/
+/output/
+/docs/archive/
+/docs/evidence/
+/frontend/src/features/landing-world/.impeccable/review/
+/frontend/public/draco/

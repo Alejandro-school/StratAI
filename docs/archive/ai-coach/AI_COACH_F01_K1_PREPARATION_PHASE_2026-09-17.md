@@ -4,7 +4,7 @@
 
 ## Entrega
 
-- [Ficha individual F01-K1 v0.2](../../ai-coach/AI_COACH_F01_K1_REVIEW_v0.2.md), con cinco actores, recursos y una pregunta de interpretación.
+- [Ficha individual F01-K1 v0.2](AI_COACH_F01_K1_REVIEW_v0.2.md), con cinco actores, recursos y una pregunta de interpretación.
 - [Minimapa](../../../outputs/stratai-f01-k1-review-20260917-0a53280/F01-K1_v0.2_mapa.png), orientación horizontal y trayectorias exclusivamente de los cuatro segundos anteriores. SVG reproducible junto al PNG.
 - [Evidencia](../../evidence/AI_COACH_F01_K1_REVIEW_PREPARATION_2026-09-17.json), fuentes, hashes, corte, verificaciones y límites.
 

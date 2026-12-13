@@ -5,7 +5,7 @@
 ## Resultado
 
 - [Especificación ICT-D1 v0.1](../../ai-coach/AI_COACH_COLLECTIVE_TACTICAL_INTERPRETATION_DESIGN.md): contexto, perspectivas, hipótesis de plan, razones plausibles, funciones, actualización y verificación.
-- [Seis situaciones ficticias y 18 cortes](../../ai-coach/AI_COACH_COLLECTIVE_TACTICAL_REVIEW_CARDS.md), con propuestas del agente separadas de respuestas humanas pendientes.
+- [Seis situaciones ficticias y 18 cortes](AI_COACH_COLLECTIVE_TACTICAL_REVIEW_CARDS.md), con propuestas del agente separadas de respuestas humanas pendientes.
 - [Excel versionado](../../../outputs/stratai-tactical-review-20260917-7ed3f25/StratAI_Plan_del_coach_ICT-D1_v2.xlsx): conserva las diez hojas anteriores y añade Contexto colectivo, Fichas tácticas e Hipótesis de diseño. Cambios acotados en C021–C030, P03/P13/P14/P27, D03, guía y referencias.
 - Arquitectura v2.1: la interpretación se integra en los especialistas existentes, entre hechos del Observador y valoración del Comparador. No crea otro servicio ni transforma `FLD-INTENT` en un hecho observable.
 - Nota de alcance en dependencias C0: la frontera geométrica heredada no se impone como definición universal de entrada. Se conservan las pruebas físicas que cada afirmación requiera.

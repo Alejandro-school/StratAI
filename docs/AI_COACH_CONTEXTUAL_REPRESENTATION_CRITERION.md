@@ -1,5 +1,7 @@
 # Representación contextual y criterio de suficiencia
 
+> Criterios contextuales recibidos y vigentes en su alcance. Las secciones de preparación CS2 conservan su fecha histórica; el estado y la única siguiente tarea pertenecen al [plan](AI_COACH_IMPLEMENTATION_PLAN.md).
+
 Versión documental 1.0, 04/10/2026. Fase CS1. El [plan canónico](AI_COACH_IMPLEMENTATION_PLAN.md) conserva estado, orden y siguiente acción. Este documento fija el encuadre humano; no es un schema runtime, una regla nueva ni una evaluación terminada.
 
 ## Criterio experto recibido
@@ -79,11 +81,12 @@ Comprobaciones documentales de CS1:
 3. Ejemplos, excepciones, datos necesarios y verificación conservan criterios ya recibidos, sin preguntas repetidas ni etiquetas automáticas.
 4. La omisión de un dato disponible y pertinente se distingue de una ausencia factual y de información irrelevante.
 5. Los documentos del producto mantienen el comparador prescriptivo y el LLM conversacional en sus alcances vigentes.
-6. El nuevo libro añade sólo IC39 y conserva contenido, estilos, objetos, validaciones y hojas anteriores; originales y código mantienen hashes.
 
 CS1 cierra únicamente la representación y el criterio de suficiencia documentales. No acredita interpretación ejecutable, comprensión táctica, validación independiente o coaching. El [cierre](../outputs/stratai-context-criterion-20261004/RESULTADO.md) registra lo comprobado.
 
-## Propuesta preparada para la siguiente fase: CS2
+<a id="propuesta-preparada-para-la-siguiente-fase-cs2"></a>
+
+## Antecedente: propuesta CS2 preparada el 04/10/2026
 
 La propuesta preparada el 04/10 reúne una **entrada factual común**, independiente del detector y de las respuestas humanas, usando fuentes ya acreditadas. El usuario encuadra su alcance el 05/10; [alcance aceptado, foco CT y verificación](ai-coach/AI_COACH_CONTEXT_INPUT_PHASE.md). Preparación y orientación congeladas permanecen intactas.
 
@@ -97,10 +100,10 @@ Alcance concreto propuesto:
 
 Verificación funcional posterior propuesta: origen/hashes, causalidad e identidad, preservación de hechos y desconocidos, retiro de un campo limitando sólo dependencias, conflictos, versiones de instrumento y separación de datos de respuestas/predicciones. Si cambia productor, hechos derivados o contrato runtime, pruebas pertinentes y exactamente una demo aprobada en TEMP aislado, con recomputación independiente y retención. Un lote posterior queda separado y no modifica los 44 bundles.
 
-El encuadre CS2 se recibe el 05/10, conforme a la [forma de trabajo por fase](AI_COACH_IMPLEMENTATION_PLAN.md#forma-de-trabajo-por-fase); su implementación y cierre funcional siguen pendientes. El usuario aporta el foco general CT: patrones T, eficacia y adaptación defensiva explicadas. Casos/criterios CT operativos, especialista semántico, modelos/proveedores y presupuesto experimental se resolverán en sus fases pertinentes; no se amplía retrospectivamente el cierre documental CS1.
+El encuadre CS2 se recibe el 05/10, conforme a la [forma de trabajo por fase](AI_COACH_IMPLEMENTATION_PLAN.md#forma-de-trabajo-por-fase); la implementación y el cierre funcional estaban pendientes en aquella fecha y se registraron después. Esta sección conserva el antecedente, no el estado actual. El usuario aporta el foco general CT: patrones T, eficacia y adaptación defensiva explicadas. Casos/criterios CT operativos, especialista semántico, modelos/proveedores y presupuesto experimental se resolverán en sus fases pertinentes; no se amplía retrospectivamente el cierre documental CS1.
 
 ## Continuación contextual aceptada — 16/10/2026
 
 El usuario pide evitar que la interpretación se reduzca a reglas «si pasa X, significa Y» y acepta recuperar comprensión de situación/evolución, hipótesis justificadas y posterior comparación de acciones bajo incertidumbre. Esta dirección desarrolla el criterio CS1 ya recibido: varias explicaciones pueden ser compatibles y acertar el destino no basta. No modifica retrospectivamente los cierres anteriores; el [plan canónico](AI_COACH_IMPLEMENTATION_PLAN.md) contiene el estado vigente.
 
-El [alcance contextual v0.1](ai-coach/AI_COACH_CONTEXTUAL_INTERPRETATION_SCOPE_v0.1.md) concreta perspectiva T, antecedentes causales, protecciones factuales y revisión de dos casos ilustrativos con igual fotografía final y evolución diferente. La región B Apps es una medición de apoyo, no la frontera de todo lo interpretable. Las lecturas A/B aún son propuestas pendientes de encuadre experto; ni las probabilidades numéricas ni las recomendaciones se declaran verificadas o implementadas.
+El [alcance contextual v0.1](ai-coach/AI_COACH_CONTEXTUAL_INTERPRETATION_SCOPE_v0.1.md) concreta perspectiva T, antecedentes causales, protecciones factuales y revisión de dos casos ilustrativos con igual fotografía final y evolución diferente. La región B Apps es una medición de apoyo, no la frontera de todo lo interpretable. El encuadre de ambos ejemplos, antes denominados A/B, está aceptado tras aclarar el contraste entre avance y espera; no quedan preguntas pendientes sobre ese enfoque. La aceptación no convierte los ejemplos en etiquetas tácticas aprobadas de demos ni acredita probabilidades numéricas o recomendaciones verificadas o implementadas.

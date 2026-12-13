@@ -1,6 +1,6 @@
 # Publicación canónica, rollback y recuperación
 
-Estado: runbook vigente para parser `v16` y export `3.8.0`.
+Alcance de referencia: parser `v16` y export `3.8.0`. Comprobar compatibilidad con la versión de la ejecución. El [plan](../AI_COACH_IMPLEMENTATION_PLAN.md) y la autorización de la operación determinan si procede aplicarlo; este runbook no inicia reproceso ni publicación.
 
 La publicación de una demo es una transacción compensable entre filesystem y
 Redis. Ningún bundle se hace visible antes de superar el validador fail-closed.
@@ -98,7 +98,7 @@ backend\venv\Scripts\python.exe backend\go-service\scripts\reprocess_parallel.py
   --match-id <match-id>
 ```
 
-No cambies esos cuatro parámetros en el cierre de Block 7. Para un lote,
+Esos cuatro parámetros se conservaron en el cierre de Block 7; no trasladar aquel encuadre a otro lote sin revisar su alcance. Para un lote autorizado,
 repite `--match-id`; se procesa en orden, con un solo worker, y se detiene en
 el primer fallo.
 

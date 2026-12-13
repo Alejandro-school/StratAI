@@ -143,10 +143,18 @@ def describe(fact):
                  'item':'objeto','weapon_handling':'manejo del arma','world':'entorno'}
         regions = ', '.join(dict.fromkeys(c['label'] for c in value['region']['candidates'])) or 'región desconocida'
         side = value['source_side']
+        origin = value.get('source_position')
+        position = (f"Origen sonoro calculado ({number(origin['x'])}, {number(origin['y'])}, {number(origin['z'])}) "
+                    'en el instante de la emisión. ' if origin is not None else '')
+        location = value.get('emitter_location',{})
+        if location.get('status')=='located':
+            actor = location['position']
+            position += (f"Jugador localizado por esa emisión en ({number(actor['x'])}, {number(actor['y'])}, "
+                f"{number(actor['z'])}); contacto {location['contact_id']}, sin identidad reconocida ni seguimiento continuo. ")
         return (f"Señal de {names.get(value['kind'],'sonido')}: posible recepción por {alias(value['observer_id'])}, "
                 f"dato de hace {number(value['age_seconds'])} s; región compatible estimada: {regions}. "
                 + (f'Origen {side} según la demo; no implica que el jugador reconociera ese bando. ' if side in ('T','CT') else 'Bando de origen desconocido. ')
-                + 'No confirma escucha ni número de rivales; identidad, posición percibida exacta y posición actual desconocidas.')
+                + position + 'No confirma escucha ni número de rivales; identidad, posición percibida exacta y posición actual desconocidas.')
     if key == 'possible_sound_information':
         return (f"{who}: {len(value['individual_signal_ids'])} señales individuales posibles y "
                 f"{len(value['possible_shared_signal_ids'])} señales mediante posible comunicación de equipo retenidas. "

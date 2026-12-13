@@ -1,0 +1,32 @@
+{
+  "schema_id": "stratai.replay_actor_sound_policy@1",
+  "catalog_sha256": "be731fec74d709e3c2975a944b61a5d2858436071165e2be107bf2772076e689",
+  "position_sources": {
+    "net.CMsgSosStartSoundEvent": ["native_sos_public.position", "native_sound_entity_position"],
+    "net.CCSUsrMsg_WeaponSound": ["native_weapon_sound_origin_xyz", "native_sound_entity_position"],
+    "net.CMsgTEFireBullets": ["native_fire_ent_origin", "native_fire_origin"]
+  },
+  "source_families": {"net.CMsgTEFireBullets": ["gunshot"]},
+  "actor_families": ["footstep", "landing", "jump", "reload", "scope", "gunshot", "item", "weapon_handling"],
+  "excluded_events": ["WeaponMagazine.ImpactHard", "WeaponMagazine.ImpactSoft", "Weapon_Taser.Hit", "Weapon_MP5.Hit"],
+  "actor_events": [
+    "Player.PickupGrenadeAudible", "Player.DamageGrenadeBounce",
+    "BaseGrenade.JumpThrowM", "BaseGrenade.JumpThrowF", "BaseGrenade.JumpThrow",
+    "Flashbang.Throw", "HEGrenade.Throw", "Decoy.Throw", "SmokeGrenade.Throw",
+    "Molotov.Throw", "IncGrenade.Throw", "Grenade.Throw.Gear", "Grenade.PreThrow.Gear",
+    "Molotov.PreThrow", "Grenade.ThrowUnder.Gear",
+    "Player.Swim", "Player.Death", "Player.EquipArmor_CT", "Player.EquipArmor_T",
+    "Player.DeathTaser", "Player.DamageKevlar", "Player.BurnDamageKevlar", "Player.BurnDamage",
+    "Player.DeathFem", "Player.DeathTaser_F", "Player.DamageBodyArmor.OnlookerFlesh",
+    "Player.DeathHeadShot.Flesh", "Player.DeathHeadShot.Dink", "Player.DamageFall", "Player.DamageFall.Fem",
+    "Player.DamageHeadShot.Onlooker", "Player.DamageHeadShotArmor.Onlooker",
+    "Player.DeathBody.Onlooker", "Player.DeathBodyArmor.Onlooker", "Player.DeathHeadShot.Onlooker",
+    "Player.DeathHeadShotArmor.Onlooker", "Player.DeathHeadShotArmor.Spectator", "Player.DeathHeadShot.Spectator",
+    "Weapon_Knife.Slash", "Weapon_Knife.Stab", "Weapon_Knife.Swish.Gear", "Weapon_Knife.Swish.Heavy",
+    "Weapon_Knife.Swish.Heavy.Gear", "Weapon_Knife.Swish.Light.Gear", "Weapon_Knife.Swish.Light",
+    "KnifePush.Swish.Light", "KnifePush.Swish.Heavy", "Weapon_Knife.Swish.Gear.Quiet", "Weapon_Knife.Swish.Gear.Belt",
+    "c4.plant", "c4.disarmstart", "c4.initiate", "c4.plantquiet", "c4.disarmfinish", "c4.draw.beep",
+    "Player.Respawn", "SprayCan.Shake", "SprayCan.Paint", "Default.NearlyEmpty",
+    "Default.ClipEmpty_Rifle", "Default.ClipEmpty_Pistol", "Healthshot.Success", "Healthshot.Prepare"
+  ]
+}

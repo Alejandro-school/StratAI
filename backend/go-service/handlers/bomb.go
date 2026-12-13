@@ -12,6 +12,8 @@ import (
 // consumed by the current frontend.
 func RegisterBombHandlers(ctx *models.DemoContext) {
 	tracker := ensureObjectiveTracker(ctx)
+	var defuse *nativeDefuseObservation
+	var nativeAbort objective.Event
 
 	ctx.Parser.RegisterEventHandler(func(e events.BombDropped) {
 		if !objectiveRoundActive(ctx) {
@@ -59,14 +61,42 @@ func RegisterBombHandlers(ctx *models.DemoContext) {
 		input := objectiveEventInput(ctx, e.Player, tracker.Snapshot().Site)
 		hasKit := e.HasKit
 		input.HasKit = &hasKit
-		tracker.DefuseStart(input)
+		start := tracker.DefuseStart(input)
+		defuse = nil
+		if e.Player != nil && e.Player.SteamID64 != 0 {
+			if pawn := e.Player.PlayerPawnEntity(); pawn != nil {
+				defuse = &nativeDefuseObservation{pawn: pawn, attemptID: start.AttemptID, activeTick: -1}
+			}
+		}
+		if start.Actor.SteamID == nativeAbort.Actor.SteamID {
+			nativeAbort = objective.Event{}
+		}
 	})
 
 	ctx.Parser.RegisterEventHandler(func(e events.BombDefuseAborted) {
 		if !objectiveRoundActive(ctx) {
 			return
 		}
-		tracker.DefuseAbort(objectiveEventInput(ctx, e.Player, tracker.Snapshot().Site))
+		snapshot := tracker.Snapshot()
+		if matchesRecoveredAbort(nativeAbort, snapshot, objectiveActor(e.Player).SteamID) {
+			nativeAbort = objective.Event{}
+			return
+		}
+		defuse = nil
+		tracker.DefuseAbort(objectiveEventInput(ctx, e.Player, snapshot.Site))
+	})
+
+	ctx.Parser.RegisterEventHandler(func(events.FrameDone) {
+		if defuse == nil {
+			return
+		}
+		gs := ctx.Parser.GameState()
+		if event := defuse.atFrameEnd(tracker, gs.Entities(), gs.IngameTick()); event.ID != "" {
+			nativeAbort = event
+			defuse = nil
+		} else if defuse.bomb == nil || tracker.Snapshot().ActiveDefuseAttemptID != defuse.attemptID {
+			defuse = nil
+		}
 	})
 
 	ctx.Parser.RegisterEventHandler(func(e events.BombDefused) {

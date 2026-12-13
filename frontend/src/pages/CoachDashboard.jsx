@@ -1,26 +1,26 @@
 import React, { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import AnalysisProgressRail from '../components/CoachAnalysis/AnalysisProgressRail';
-import CoachConversationPanel from '../components/CoachAnalysis/CoachConversationPanel';
-import TacticalVault from '../components/CoachDashboard/TacticalVault';
+import AnalysisProgressRail from '../features/coach/components/analysis/AnalysisProgressRail';
+import CoachConversationPanel from '../features/coach/components/analysis/CoachConversationPanel';
+import TacticalVault from '../features/coach/components/dashboard/TacticalVault';
 import {
   getMapImage,
   getMatchId,
   getMatchMap,
   getMatchSearchText,
   isMatchWin
-} from '../components/CoachDashboard/matchPresentation';
+} from '../features/coach/components/dashboard/matchPresentation';
 import NavigationFrame from '../components/Layout/NavigationFrame';
 import { useAuth } from '../auth/useAuth';
-import useCoachChat from '../hooks/useCoachChat';
-import useMatchAnalysisSession from '../hooks/useMatchAnalysisSession';
+import useCoachChat from '../features/coach/hooks/useCoachChat';
+import useMatchAnalysisSession from '../features/coach/hooks/useMatchAnalysisSession';
 import useMatchProgress from '../hooks/useMatchProgress';
 import useReplaySyncStore from '../stores/useReplaySyncStore';
 import { matchesQueryOptions } from '../features/matches/queries/matchQueries';
-import '../styles/pages/coachDashboard.css';
-import '../styles/pages/tacticalVault.css';
+import '../features/coach/styles/coachDashboard.css';
+import '../features/coach/styles/tacticalVault.css';
 
-const AnalysisReplayStage = lazy(() => import('../components/CoachAnalysis/AnalysisReplayStage'));
+const AnalysisReplayStage = lazy(() => import('../features/coach/components/analysis/AnalysisReplayStage'));
 const EMPTY_MATCHES = Object.freeze([]);
 
 const matchesDateFilter = (match, dateFilter) => {
@@ -56,11 +56,6 @@ const AnalysisMode = ({
   return (
     <div className={`analysis-room-layout mobile-view-${mobileView}`}>
       <AnalysisProgressRail
-        phases={session.phases}
-        activePhaseId={session.activePhaseId}
-        progress={session.progress}
-        status={session.status}
-        evidenceCount={session.evidenceList.length}
         onReset={onReset}
       />
 
@@ -112,7 +107,6 @@ const AnalysisMode = ({
         evidenceList={session.evidenceList}
         selectedEvidence={session.selectedEvidence}
         analysisStatus={session.status}
-        onSelectEvidence={session.selectEvidence}
         onPlayEvidence={onPlayEvidence}
         onTogglePlan={onTogglePlan}
         isSavedToPlan={savedEvidenceIds.has(session.selectedEvidence?.id)}
@@ -135,10 +129,10 @@ const CoachDashboard = () => {
     refetch: refetchMatches,
   } = useQuery(matchesQueryOptions(user?.steam_id));
   const loadingMatches = Boolean(user?.steam_id) && areMatchesPending;
-  const { completedCount, resetCompleted } = useMatchProgress(user?.steam_id);
+  const { historyRevision } = useMatchProgress(user?.steam_id);
   useEffect(() => {
-    if (completedCount > 0) refetchMatches().finally(resetCompleted);
-  }, [completedCount, refetchMatches, resetCompleted]);
+    if (historyRevision > 0) refetchMatches();
+  }, [historyRevision, refetchMatches]);
   const matchesError = matchesQueryError?.message || null;
   const [savedEvidenceIds, setSavedEvidenceIds] = useState(() => new Set());
   const [selectedMatchId, setSelectedMatchId] = useState(null);
@@ -246,7 +240,6 @@ const CoachDashboard = () => {
   );
 
   const playEvidence = (evidence) => {
-    analysisSession.selectEvidence(evidence.id);
     if (evidence.interaction) {
       replay.playAiClip(evidence.interaction);
     }

@@ -1,6 +1,6 @@
 # Profundidad de B Apps y contrato de hipótesis — encuadre parcial
 
-15/10/2026. Criterio experto recibido; **sin implementación de clasificación o nuevo esquema runtime**. El [plan canónico](../AI_COACH_IMPLEMENTATION_PLAN.md) conserva estado y siguiente acción.
+15/10/2026. Historia del criterio experto y de su implementación local posterior, descrita al final. El estado de la interpretación se consulta en el plan. El [plan canónico](../AI_COACH_IMPLEMENTATION_PLAN.md) conserva estado y siguiente acción.
 
 ## Criterio recibido
 
@@ -33,7 +33,7 @@ Ejemplos y excepciones que deberá conservar el diseño:
 
 Tras resolver el encuadre: casos de posiciones a ambos lados del límite acordado, alturas, fronteras, retroceso y hechos históricos; evidencias no consultadas rechazadas; números y C4 intactos; formatos anteriores reproducibles. Medir las peticiones finales antes de generación con el mismo Qwen y sus límites. Un cambio funcional de hechos/esquema exige el smoke de una demo del proyecto después de las pruebas; este encuadre documental no lo ejecuta ni acredita.
 
-El mapa se comprueba en Chromium, la fila IC67 se añade en una copia Excel con preservación de las partes anteriores y se verifican los enlaces documentales. No se ejecutan nuevas generaciones, procesamiento de demos, entrenamiento, adquisición, promoción o limpieza de temporales.
+El informe de aquella revisión conserva la comprobación del mapa en Chromium y la procedencia de IC67. No se ejecutan nuevas generaciones, procesamiento de demos, entrenamiento, adquisición, promoción o limpieza de temporales.
 
 
 ## Continuación del mismo día
@@ -42,7 +42,7 @@ El usuario concreta el punto 2 del mapa y un grupo de 2–3 jugadores. La depend
 
 ## Propuesta de representación espacial — 16/10/2026
 
-El diagnóstico posterior conserva la estimación sin demostrar discriminación táctica fiable. Se presenta para revisión un tramo visible: desde el paso del tabique junto a 2 hasta la salida B, incluido el codo junto a 3. El [mapa concreto](../../outputs/stratai-attack-region-framing-20261016/revision-region-b-apps.html) y su [alcance con ejemplos y verificación](../../outputs/stratai-attack-region-framing-20261016/PROPUESTA.md) distinguen ese borrador del criterio ya aprobado. Contorno y extensión pendientes de respuesta experta; sin cambio de runtime, radio nuevo o etiqueta automática. Excel v59/IC71 apoya la revisión. El plan canónico fija el estado y la siguiente acción.
+El diagnóstico posterior conserva la estimación sin demostrar discriminación táctica fiable. Se presenta para revisión un tramo visible: desde el paso del tabique junto a 2 hasta la salida B, incluido el codo junto a 3. El [mapa concreto](../../outputs/stratai-attack-region-framing-20261016/revision-region-b-apps.html) y su [alcance con ejemplos y verificación](../../outputs/stratai-attack-region-framing-20261016/PROPUESTA.md) distinguen ese borrador del criterio ya aprobado. En aquella propuesta el contorno y la extensión estaban pendientes; la respuesta posterior «Sí, ese tramo completo» y su implementación se registran en el apartado siguiente. No se vuelve a pedir ese criterio. Excel v59/IC71 apoya la revisión. El plan canónico fija el estado y la siguiente acción.
 
 ## Aceptación e implementación del tramo — 16/10/2026
 

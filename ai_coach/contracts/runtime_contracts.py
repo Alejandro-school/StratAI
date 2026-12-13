@@ -759,21 +759,6 @@ def validate_decision_example(example: Mapping[str, Any]) -> None:
         _require_string_list(value["limitations"], "DecisionExample.limitations")
 
 
-def validate_decision_examples(examples: Iterable[Mapping[str, Any]]) -> int:
-    """Validate an iterable and reject duplicate example IDs without retaining rows."""
-
-    seen: set[str] = set()
-    count = 0
-    for example in examples:
-        validate_decision_example(example)
-        example_id = str(example["example_id"])
-        if example_id in seen:
-            _fail(f"DecisionExample.example_id: duplicate id {example_id}")
-        seen.add(example_id)
-        count += 1
-    return count
-
-
 def load_reason_codes(path: Path = _REASON_CODES_PATH) -> frozenset[str]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     if (

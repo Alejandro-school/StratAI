@@ -252,6 +252,11 @@ OBJECTIVE_EVENT_TYPES = frozenset(
     }
 )
 REPLAY_OBJECTIVE_EVENT_TYPES = frozenset({"bomb_plant", "bomb_defuse", "bomb_explode"})
+REPLAY_OBJECTIVE_V2 = "stratai.replay_objective@2"
+REPLAY_OBJECTIVE_V2_MARKER_FIELDS = frozenset({
+    "objective_sequence", "objective_phase", "state_after", "source_event_ids",
+    "availability_tick", "player_team", "position_status", "position_source", "source",
+})
 OBJECTIVE_EXPLOSION_POSITION_TOLERANCE_UNITS = 16.0
 OBJECTIVE_EVENT_SOURCES = frozenset({"demoinfocs_event", "game_state_snapshot"})
 OBJECTIVE_POSITION_STATUSES = frozenset({"observed", "unavailable"})
@@ -2661,15 +2666,20 @@ def validate_unique_ids(
     return valid
 
 
-def collect_references(value: object, suffix: str) -> Iterable[tuple[str, object]]:
+JSON_SCALAR_TYPES = frozenset((str, int, float, bool, type(None)))
+
+
+def collect_player_references(value: object) -> Iterable[tuple[str, object]]:
     if isinstance(value, Mapping):
         for key, child in value.items():
-            if key.endswith(suffix):
+            if key.endswith(("player_id", "player_ids")):
                 yield key, child
-            yield from collect_references(child, suffix)
+            if type(child) not in JSON_SCALAR_TYPES:
+                yield from collect_player_references(child)
     elif isinstance(value, list):
         for child in value:
-            yield from collect_references(child, suffix)
+            if type(child) not in JSON_SCALAR_TYPES:
+                yield from collect_player_references(child)
 
 
 def validate_record_references(
@@ -2693,21 +2703,24 @@ def validate_record_references(
         and record.get("round_number") != round_numbers[round_id]
     ):
         errors.append(f"canonical/{artifact_type}: round_id y round_number discrepan")
-    for field, player_id in collect_references(record, "player_id"):
-        if player_id is not None and (
-            not isinstance(player_id, str) or player_id not in player_ids
+    unknown_collections = []
+    for field, value in collect_player_references(record):
+        if field.endswith("player_ids"):
+            if not isinstance(value, list) or any(
+                not isinstance(player_id, str) or player_id not in player_ids
+                for player_id in value
+            ):
+                unknown_collections.append(field)
+        elif value is not None and (
+            not isinstance(value, str) or value not in player_ids
         ):
             errors.append(
                 f"canonical/{artifact_type}: {field} referencia un jugador desconocido"
             )
-    for field, referenced_ids in collect_references(record, "player_ids"):
-        if not isinstance(referenced_ids, list) or any(
-            not isinstance(value, str) or value not in player_ids
-            for value in referenced_ids
-        ):
-            errors.append(
-                f"canonical/{artifact_type}: {field} contiene jugadores desconocidos"
-            )
+    for field in unknown_collections:
+        errors.append(
+            f"canonical/{artifact_type}: {field} contiene jugadores desconocidos"
+        )
     source_event_ids = record.get("source_event_ids")
     if source_event_ids is not None and (
         not isinstance(source_event_ids, list)
@@ -4404,6 +4417,10 @@ def validate_utility_semantics(
             )
 
 
+def is_native_defuse_abort(record: Mapping[str, object]) -> bool:
+    return record.get("event_type") == "bomb_defuse_abort" and record.get("source") == "game_state_snapshot"
+
+
 def validate_objective_event_fields(
     record: Mapping[str, object],
     index: int,
@@ -4453,7 +4470,19 @@ def validate_objective_event_fields(
         if event_type == "bomb_carrier_snapshot"
         else "demoinfocs_event"
     )
-    if source != expected_source:
+    if is_native_defuse_abort(record):
+        actor = record.get("actor_player_id")
+        entity = record.get("bomb_entity_id")
+        if (
+            not isinstance(actor, str)
+            or player_sides_by_round.get(round_number, {}).get(actor) != "ct"
+            or record.get("attempt_start_observed") is not True
+            or type(entity) is not int or not 0 < entity < 16383
+            or record.get("position_status") != "unavailable"
+            or record.get("position") is not None
+        ):
+            errors.append(f"{location}: aborto nativo requiere CT identificado, inicio observado, entidad C4 y posicion no disponible")
+    elif source != expected_source:
         errors.append(f"{location}: {event_type} requiere source={expected_source}")
 
     position_status = record.get("position_status")
@@ -4614,7 +4643,7 @@ def validate_objective_event_order(records: list[dict], errors: list[str]) -> No
 
 def validate_objective_attempt(
     record: Mapping[str, object],
-    open_attempts: dict[str, tuple[str, int, object, object] | None],
+    open_attempts: dict[str, tuple[str, int, object, object, object] | None],
     used_attempts: set[str],
     terminal_attempts: set[str],
     defuse_attempt_kits: dict[str, bool],
@@ -4642,6 +4671,7 @@ def validate_objective_attempt(
             tick,
             record.get("actor_player_id"),
             record.get("site"),
+            record.get("bomb_entity_id"),
         )
         if kind == "defuse" and isinstance(record.get("has_defuse_kit"), bool):
             defuse_attempt_kits[attempt_id] = record["has_defuse_kit"]
@@ -4673,6 +4703,11 @@ def validate_objective_attempt(
         errors.append(f"{location}: actor_player_id cambia dentro del attempt_id")
     if record.get("site") != opened[3]:
         errors.append(f"{location}: site cambia dentro del attempt_id")
+    if is_native_defuse_abort(record):
+        if opened[4] is not None and record.get("bomb_entity_id") != opened[4]:
+            errors.append(f"{location}: bomb_entity_id del aborto nativo cambia dentro del attempt_id")
+        if tick_rate <= 0:
+            errors.append(f"{location}: aborto nativo requiere tick_rate_hz para verificar su duracion")
     if kind == "defuse" and record.get("has_defuse_kit") != defuse_attempt_kits.get(
         attempt_id
     ):
@@ -4713,7 +4748,7 @@ def validate_objective_state_machine(
         "bomb_explode": {"planted", "defusing"},
     }
     state: str | None = None
-    open_attempts: dict[str, tuple[str, int, object, object] | None] = {
+    open_attempts: dict[str, tuple[str, int, object, object, object] | None] = {
         "plant": None,
         "defuse": None,
     }
@@ -5190,6 +5225,18 @@ def validate_replay_bomb_state(
         not is_finite_number(bomb.get("x")) or not is_finite_number(bomb.get("y"))
     ):
         errors.append(f"{location}: posicion observada no es finita")
+    if "schema_id" in bomb:
+        if bomb["schema_id"] != REPLAY_OBJECTIVE_V2:
+            errors.append(f"{location}: schema de observacion C4 desconocido")
+        observed_tick = bomb.get("observation_tick")
+        if type(observed_tick) is not int or observed_tick != tick:
+            errors.append(f"{location}: observation_tick no coincide con la muestra")
+        if position_source != "demoinfocs_native_snapshot":
+            errors.append(f"{location}: la posicion del C4 requiere muestra nativa")
+        if any(not is_finite_number(bomb.get(axis)) for axis in ("x", "y", "z")):
+            errors.append(f"{location}: geometria nativa no finita")
+        elif position_status == "unavailable" and any(bomb[axis] != 0 for axis in ("x", "y", "z")):
+            errors.append(f"{location}: geometria no disponible conserva coordenadas")
 
     holders: set[str] = set()
     living_player_ids: set[str] = set()
@@ -5304,7 +5351,40 @@ def validate_replay_objective_consistency(
 def validate_replay_objective_markers(
     objective_events: list[dict], replay_rounds: list[dict], errors: list[str]
 ) -> None:
-    if not replay_rounds:
+    modern = any(is_native_defuse_abort(event) for event in objective_events)
+    if not replay_rounds and not modern:
+        return
+    # Keep only the markers when determining the producer generation. Replay
+    # frames can be streamed and are much larger than the objective ledger.
+    markers_by_round: list[tuple[int, list[Mapping]]] = []
+    legacy_frame = False
+    for envelope in replay_rounds:
+        record = envelope.get("round")
+        if not isinstance(record, Mapping) or type(record.get("round")) is not int:
+            continue
+        raw_events = record.get("events")
+        markers = [
+            marker for marker in (raw_events if isinstance(raw_events, list) else [])
+            if isinstance(marker, Mapping) and isinstance(marker.get("type"), str)
+            and marker["type"].startswith("bomb_")
+        ]
+        markers_by_round.append((record["round"], markers))
+        frames = record.get("frames")
+        for frame in frames if isinstance(frames, list) else []:
+            if isinstance(frame, Mapping) and isinstance(frame.get("bomb"), Mapping):
+                if frame["bomb"].get("schema_id") == REPLAY_OBJECTIVE_V2:
+                    modern = True
+                else:
+                    legacy_frame = True
+        modern = modern or any(
+            marker["type"] not in REPLAY_OBJECTIVE_EVENT_TYPES or
+            not REPLAY_OBJECTIVE_V2_MARKER_FIELDS.isdisjoint(marker)
+            for marker in markers
+        )
+    if modern:
+        if legacy_frame:
+            errors.append("canonical/presentation/replay: frames C4 mezclan versiones de observacion")
+        validate_modern_replay_objective_markers(objective_events, markers_by_round, errors)
         return
     location = "canonical/presentation/replay: eventos de objetivo"
     expected: dict[tuple[int, int, str], tuple[object, ...]] = {}
@@ -5329,14 +5409,7 @@ def validate_replay_objective_markers(
             y,
         )
 
-    for envelope in replay_rounds:
-        round_record = envelope.get("round")
-        if not isinstance(round_record, Mapping):
-            continue
-        round_number = round_record.get("round")
-        replay_events = round_record.get("events")
-        if not isinstance(round_number, int) or not isinstance(replay_events, list):
-            continue
+    for round_number, replay_events in markers_by_round:
         for event in replay_events:
             if not isinstance(event, Mapping):
                 continue
@@ -5388,6 +5461,83 @@ def validate_replay_objective_markers(
                 errors.append(
                     f"{location}: posicion {axis} no coincide con el ledger en {key}"
                 )
+
+
+def validate_modern_replay_objective_markers(
+    objective_events: list[dict], markers_by_round: list[tuple[int, list[Mapping]]], errors: list[str]
+) -> None:
+    location = "canonical/presentation/replay: eventos de objetivo"
+    expected = {}
+    for event in objective_events:
+        kind = event.get("event_type")
+        if isinstance(kind, str) and kind in OBJECTIVE_EVENT_TYPES:
+            rnd, tick = event.get("round_number"), event.get("tick")
+            if type(rnd) is not int or type(tick) is not int:
+                errors.append(f"{location}: ronda o tick de ledger invalido")
+                continue
+            key = (rnd, tick, kind)
+            expected.setdefault(key, []).append((
+                event.get("actor_player_id"), event.get("actor_side"), event.get("site"),
+                event.get("state_after"), event.get("phase_after"), event.get("source"),
+            ))
+    seen_sequences = set()
+    for round_number, markers in markers_by_round:
+        previous = (-1, 0)
+        for marker in markers:
+            kind, tick = marker["type"], marker.get("tick")
+            seq = marker.get("objective_sequence")
+            if kind not in OBJECTIVE_EVENT_TYPES or type(tick) is not int or tick < 0:
+                errors.append(f"{location}: tipo o tick C4 invalido en ronda {round_number}")
+                continue
+            key = (round_number, tick, kind)
+            if type(seq) is not int or seq <= 0:
+                errors.append(f"{location}: falta secuencia nativa en {key}")
+            else:
+                tracker_id = f"objective-r{round_number:03d}-t{tick:09d}-{kind.removeprefix('bomb_')}-{seq:06d}"
+                if marker.get("id") != tracker_id or marker.get("source_event_ids") != [tracker_id]:
+                    errors.append(f"{location}: referencia de tracker incorrecta en {key}")
+                if seq in seen_sequences or (tick, seq) <= previous:
+                    errors.append(f"{location}: orden o secuencia nativa duplicada en {key}")
+                seen_sequences.add(seq)
+                previous = (tick, seq)
+            # Go's omitempty only omits an availability_tick equal to zero.
+            availability = marker.get("availability_tick", 0)
+            if type(availability) is not int or availability != tick:
+                errors.append(f"{location}: disponibilidad no coincide con tick en {key}")
+            if (
+                marker.get("position_status") != "unavailable"
+                or marker.get("position_source") != "actor_event_not_object_position"
+                or any(not is_finite_number(marker.get(axis)) or marker[axis] != 0 for axis in ("x", "y", "z"))
+            ):
+                errors.append(f"{location}: el callback no acredita coordenadas del C4 en {key}")
+            actor = replay_player_id(marker.get("player_id"))
+            side = marker.get("player_team")
+            if (
+                (side is not None and (side not in ("T", "CT") or not actor))
+                or "actor_id" in marker or ("player_id" in marker and actor is None)
+            ):
+                errors.append(f"{location}: actor o bando de tracker invalido en {key}")
+            # The canonical producer fills an unobserved side from the event
+            # type, and renames the native snapshot source.
+            canonical_side = side.lower() if side in ("T", "CT") else OBJECTIVE_ACTOR_SIDE_BY_EVENT.get(kind)
+            source = marker.get("source")
+            if source not in ("demoinfocs_event", "demoinfocs_native_snapshot"):
+                errors.append(f"{location}: fuente nativa invalida en {key}")
+            actual = (
+                actor, canonical_side if actor else None, marker.get("site"),
+                marker.get("state_after"), marker.get("objective_phase"),
+                "game_state_snapshot" if source == "demoinfocs_native_snapshot" else source,
+            )
+            # Canonical sequence_in_tick is ordered by event priority. Compare
+            # observations one-to-one without treating it as tracker sequence.
+            candidates = expected.get(key, [])
+            if actual in candidates:
+                candidates.remove(actual)
+            else:
+                errors.append(f"{location}: marker extra o distinto del ledger en {key}")
+    for key, unmatched in expected.items():
+        if unmatched:
+            errors.append(f"{location}: faltan markers del ledger en {key} ({len(unmatched)})")
 
 
 def utility_replay_expected_marker(event: Mapping[str, object]) -> dict | None:
@@ -7594,16 +7744,19 @@ def validate_block7_quality_report(report: object, errors: list[str]) -> None:
             errors.append(f"{location}: {metric} debe ser 0")
 
 
-def nested_keys(value: object) -> set[str]:
-    keys: set[str] = set()
+def nested_prohibited_keys(value: object, prohibited: set[str] | frozenset[str]) -> set[str]:
+    matches: set[str] = set()
     if isinstance(value, Mapping):
-        for key, child in value.items():
-            keys.add(str(key))
-            keys.update(nested_keys(child))
+        matches.update(prohibited.intersection(value))
+        children = value.values()
     elif isinstance(value, list):
-        for child in value:
-            keys.update(nested_keys(child))
-    return keys
+        children = value
+    else:
+        return matches
+    for child in children:
+        if type(child) not in JSON_SCALAR_TYPES:
+            matches.update(nested_prohibited_keys(child, prohibited))
+    return matches
 
 
 def validate_causal_partitions(records: Mapping[str, list[dict]], errors: list[str]) -> None:
@@ -7696,7 +7849,7 @@ def validate_causal_partitions(records: Mapping[str, list[dict]], errors: list[s
             errors.append(f"{location}: source_event_ids no es estable/unico")
     for decision_id, features in by_partition["decision_features"].items():
         location = f"canonical/causal/decision_features:{decision_id}"
-        prohibited = nested_keys(features) & DECISION_FEATURE_PROHIBITED_KEYS
+        prohibited = nested_prohibited_keys(features, DECISION_FEATURE_PROHIBITED_KEYS)
         if prohibited:
             errors.append(f"{location}: contiene campos futuros/prohibidos {sorted(prohibited)}")
         unknown = set(features) - DECISION_FEATURE_ALLOWED_KEYS
@@ -7986,7 +8139,7 @@ def validate_tactical_semantics(
             or provenance.get("line_of_sight") is not None
         ):
             errors.append(f"{row_location}: self/team no debe fabricar LOS")
-        if nested_keys(state) & forbidden_identity_keys:
+        if nested_prohibited_keys(state, forbidden_identity_keys):
             errors.append(f"{row_location}: observed contiene identidad fuera de join_keys")
         availability = state.get("field_availability")
         if set(state) != physical_field_names | {"field_availability"} or not isinstance(availability, Mapping) or set(availability) != physical_field_names:

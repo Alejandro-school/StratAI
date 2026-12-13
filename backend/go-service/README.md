@@ -25,7 +25,7 @@ scripts/       Reprocesamiento operativo
 main.go        Arranque del servicio HTTP
 ```
 
-`process_demo.go` es una utilidad local excluida de la compilación normal mediante `//go:build ignore`; no es un segundo servidor.
+Para procesar una demo local en un destino aislado, consulta los [modos del exportador canónico](../../docs/operations/ai-coach-validation.md).
 
 ## Desarrollo
 

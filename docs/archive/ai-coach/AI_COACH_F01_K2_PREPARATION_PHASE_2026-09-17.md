@@ -1,6 +1,6 @@
 # Preparación de F01-K2 v0.2
 
-17 de septiembre de 2026. Preparación de un único corte posterior de la misma ronda y partida, tras la instrucción «Hazlo». La [ficha neutral](../../ai-coach/AI_COACH_F01_K2_REVIEW_v0.2.md) y el [minimapa comparativo](../../../outputs/stratai-f01-k2-review-20260917-75f20cf/F01-K2_v0.2_mapa.png) quedan preparados para recibir la interpretación del usuario. No se ha recibido una respuesta de K2 ni se ha reconstruido K3.
+17 de septiembre de 2026. Preparación de un único corte posterior de la misma ronda y partida, tras la instrucción «Hazlo». La [ficha neutral](AI_COACH_F01_K2_REVIEW_v0.2.md) y el [minimapa comparativo](../../../outputs/stratai-f01-k2-review-20260917-75f20cf/F01-K2_v0.2_mapa.png) quedan preparados para recibir la interpretación del usuario. No se ha recibido una respuesta de K2 ni se ha reconstruido K3.
 
 ## Corte y selección
 

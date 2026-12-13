@@ -5,6 +5,7 @@ package main
 import (
 	"bufio"
 	"crypto/sha256"
+	"cs2-demo-service/internal/buildinfo"
 	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
@@ -362,7 +363,7 @@ func run(input, output, checksum string) error {
 	if r.err != nil {
 		return r.err
 	}
-	summary := map[string]any{"schema_id": version, "sdk": "demoinfocs/v5@v5.2.0", "source_sha256": strings.ToLower(checksum), "demo_alias": "demo-" + strings.ToLower(checksum[:20]), "duration_seconds": time.Since(started).Seconds(), "frames": r.frame, "counts": r.counts, "entities": len(r.objects), "actor_aliases": len(r.actors), "records": r.seq, "tactical_features": 0, "hud_state_verified": false, "recipient_verified": false, "mask_slots_semantics": "candidate SDK indices only; not HUD recipients", "snapshot_semantics": "changed frame-end SDK state, not event-time retrospective attribution", "fields": fields}
+	summary := map[string]any{"schema_id": version, "sdk": "demoinfocs/v5@" + buildinfo.DemoinfocsVersion, "source_sha256": strings.ToLower(checksum), "demo_alias": "demo-" + strings.ToLower(checksum[:20]), "duration_seconds": time.Since(started).Seconds(), "frames": r.frame, "counts": r.counts, "entities": len(r.objects), "actor_aliases": len(r.actors), "records": r.seq, "tactical_features": 0, "hud_state_verified": false, "recipient_verified": false, "mask_slots_semantics": "candidate SDK indices only; not HUD recipients", "snapshot_semantics": "changed frame-end SDK state, not event-time retrospective attribution", "fields": fields}
 	result, err := os.OpenFile(filepath.Join(output, "summary.json"), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 	if err != nil {
 		return err

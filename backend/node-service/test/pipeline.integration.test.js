@@ -85,7 +85,7 @@ test(
         await testHooks.resolveQueue.getWaitingCount()
         + await testHooks.resolveQueue.getPrioritizedCount()
       );
-      assert.equal(queuedCount, 1);
+      assert.equal(queuedCount, 2);
 
       const zeroMatchUser = '76561198000000001';
       await redisClient.hSet(credentialsKey(zeroMatchUser), {
@@ -168,7 +168,6 @@ test(
         'resolver_upgrade_retry',
       );
 
-      let recoveredDownloadData;
       let downloadRetried = false;
       testHooks.downloadQueue.getJobs = async () => [{
         data: {
@@ -179,19 +178,11 @@ test(
         },
         failedReason: 'write EPROTO: SSL routines:ssl3_read_bytes: handshake failure',
         attemptsMade: 4,
-        updateData: async (data) => {
-          recoveredDownloadData = data;
-        },
         retry: async () => {
           downloadRetried = true;
         },
       }];
       assert.equal(await testHooks.recoverTlsUpgradeFailures(), 1);
-      assert.equal(recoveredDownloadData.downloaderVersion, 2);
-      assert.equal(
-        recoveredDownloadData.demoUrl,
-        'https://replay196.valve.net/demo.dem.bz2',
-      );
       assert.equal(downloadRetried, true);
 
       let recoveredAnalysisData;

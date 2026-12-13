@@ -1,5 +1,9 @@
 # Puntos sonoros de la demo para revisión del mapa
 
+**Principio vigente IC100, aclaración posterior20/10:** la regla general aprovecha toda la replay para reconstruir el máximo conocimiento disponible en todas las fuentes y para todos los agentes/modelos. Incluye la posición real fechada del CT que el jugador puede localizar por una señal admitida. Los ejemplos de sonido y humo no son una lista cerrada. El origen sonoro de la variante@10 no acredita por sí mismo esa localización; el [contrato humano](../AI_COACH_CAPABILITY_AND_DATA_CONTRACT.md) fija el criterio y el [plan](../AI_COACH_IMPLEMENTATION_PLAN.md) registra su reconciliación funcional pendiente. Los párrafos siguientes conservan los alcances históricos y sus evidencias.
+
+**Cambio de criterio20/10/2026:** la exclusión del modelo descrita abajo corresponde al encuadre anterior. El usuario permite ahora utilizar ante mapa e intérprete el origen sonoro nativo fechado cuando su recepción cumple el modelo acordado, además de utilidad aliada sin visión directa. La [variante opt-in@12/@10/sonido@2](../contracts/context/replay-available-sound-v1.md) documenta ese alcance, sus límites y compatibilidad. El resto de este documento conserva la implementación histórica del overlay separado; no limita la variante nueva ni autoriza coordenadas ocultas sin fuente admisible.
+
 15/10/2026. Corrección de alcance recibida del usuario durante la revisión de interpretación. El [plan canónico](../AI_COACH_IMPLEMENTATION_PLAN.md) conserva el estado de entrega. El [recibo literal](../../outputs/stratai-interpretation-framing-20261015/expert-criteria.json) distingue sus palabras de las decisiones técnicas.
 
 El usuario autoriza aprovechar la posición real del CT para marcarlo cuando una emisión sonora tiene recepción posible por un T. Excluye usar esa ubicación oculta para interpretar la situación o valorar el ataque T. Se mantiene la recepción espacial estimada y los radios ya acordados.

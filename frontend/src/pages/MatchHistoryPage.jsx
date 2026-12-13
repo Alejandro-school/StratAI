@@ -1,11 +1,12 @@
 // Redesigned Match History with Timeline View and Quick Stats Panel
 import React, { Suspense, lazy, useState, useCallback, useMemo, useEffect, useRef } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate } from 'react-router-dom';
 import NavigationFrame from '../components/Layout/NavigationFrame';
 import { useAuth } from '../auth/useAuth';
 import useMatchProgress from '../hooks/useMatchProgress';
 import matchesApi from '../features/matches/api/matchesApi';
+import { getPlayedDate, newestMatchFirst } from '../features/matches/matchDate';
 import { matchKeys, matchesQueryOptions } from '../features/matches/queries/matchQueries';
 
 import MatchFilters from '../features/matches/components/MatchFilters';
@@ -22,23 +23,55 @@ const PIPELINE_ERROR_MESSAGES = {
   demo_url_unavailable: 'Steam ya no ofrece esta demo. Las partidas nuevas se procesarán automáticamente.',
   cdn_url_expired: 'El enlace de descarga ha caducado; se solicitará uno nuevo automáticamente.',
   cdn_url_unavailable: 'Steam no ofrece una descarga válida de esta demo. Las partidas nuevas se seguirán sincronizando.',
+  cdn_tls_unavailable: 'Steam encontró la partida, pero no se pudo establecer una conexión segura con el servidor de la demo.',
+  cdn_http_permission_required: 'La importación por HTTP está desactivada para tu cuenta.',
+  replay_membership_unverified: 'StratAI no pudo comprobar que la demo corresponde a tu partida de Steam.',
   steam_credentials_invalid: 'Steam ha rechazado los códigos del historial. Vuelve a configurarlos.',
+  history_backfill_seed_invalid: 'Steam ha rechazado el código de la partida anterior. Elige otra partida de tu cuenta del último mes y vuelve a importarla.',
+  history_backfill_failed: 'No se pudo completar la búsqueda de partidas anteriores. Vuelve a iniciar la importación en unos instantes.',
 };
 
 function getPipelineMessage(event) {
   if (!event) return '';
-  if (event.stage === 'discovery') return 'Buscando partidas nuevas...';
+  if (event.stage === 'discovery') return 'Buscando partidas en Steam...';
+  if (event.source === 'history_backfill' && event.stage === 'discovery_completed') {
+    return event.discovered === 1 ? 'Steam ha encontrado 1 partida desde el código indicado.'
+      : `Steam ha encontrado ${event.discovered} partidas desde el código indicado.`;
+  }
+  if (event.stage === 'discovery_completed' && event.restored > 0) {
+    return event.restored === 1 ? 'Se ha recuperado 1 partida ya analizada de tu cuenta.'
+      : `Se han recuperado ${event.restored} partidas ya analizadas de tu cuenta.`;
+  }
+  if (event.stage === 'discovery_completed') return 'Steam ha terminado de consultar tu historial.';
   if (event.stage === 'queued') return 'Partida en cola...';
   if (event.stage === 'resolving') return 'Preparando la descarga...';
   if (event.stage === 'downloading') return 'Descargando demo...';
   if (event.stage === 'analyzing') return 'Analizando demo...';
-  if (event.stage === 'retry_wait') return 'Steam no ha respondido; reintentando automáticamente...';
+  if (event.stage === 'completed') {
+    return event.transport === 'http'
+      ? 'Partida añadida a tu historial. La demo se descargó por HTTP sin cifrar y los jugadores coinciden con el registro de Steam.'
+      : 'Partida procesada.';
+  }
+  if (event.stage === 'retry_wait') {
+    if (event.source === 'history_backfill') return 'Se reintentará la búsqueda de partidas anteriores.';
+    return event.failed_stage === 'analyzing'
+      ? 'La demo ya está descargada. Se reintentará el análisis.'
+      : 'Se reintentará el procesamiento de la partida.';
+  }
   if (event.stage === 'discovery_failed') return 'No se pudo sincronizar el historial con Steam. Inténtalo de nuevo en unos instantes.';
   if (event.stage === 'failed') {
     return PIPELINE_ERROR_MESSAGES[event.error_code]
+      || (event.failed_stage === 'analyzing' ? 'La demo se descargó, pero el análisis no pudo terminar.' : '')
       || `No se pudo procesar la partida (${event.error_code || 'error desconocido'}).`;
   }
   return '';
+}
+
+function getDiscoveryErrorMessage(error) {
+  if (!error) return '';
+  if (error.status === 409) return 'Conecta tu historial con los códigos de tu cuenta de Steam.';
+  if (error.status === 429) return 'Espera unos segundos antes de volver a buscar partidas.';
+  return 'No se pudo iniciar la búsqueda en Steam. Inténtalo de nuevo en unos instantes.';
 }
 
 const MatchHistoryPage = () => {
@@ -53,50 +86,50 @@ const MatchHistoryPage = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const hasFetchedRef = useRef(false);
+  const autoFetchAccount = useRef(null);
   const [refreshCooldown, setRefreshCooldown] = useState(0);
-  const { isProcessing, latestEvent, completedCount, resetCompleted } = useMatchProgress(user?.steam_id);
+  const { isProcessing, latestEvent, historyRevision } = useMatchProgress(user?.steam_id);
   const matchesQuery = useQuery(matchesQueryOptions(user?.steam_id));
+  const steamId = user?.steam_id;
+  const discovery = useMutation({
+    mutationKey: ['discoverMatches', steamId],
+    mutationFn: () => matchesApi.discover(),
+    onSuccess: () => {
+      localStorage.setItem(`lastMatchFetch:${steamId}`, String(Date.now()));
+      // An already processed sharecode can be reused without a new completion event.
+      queryClient.invalidateQueries({ queryKey: matchKeys.list(steamId) });
+    },
+  });
+  const { mutate: discover, error: discoveryError } = discovery;
   const games = matchesQuery.data || EMPTY_MATCHES;
   const loading = Boolean(user?.steam_id) && matchesQuery.isPending;
-  const error = matchesQuery.error?.status === 401
-    ? 'Sesión expirada. Por favor, inicia sesión de nuevo.'
-    : null;
+  const needsCodes = discoveryError?.status === 409 || latestEvent?.error_code === 'steam_credentials_invalid';
+  const syncMessage = getDiscoveryErrorMessage(discoveryError) || getPipelineMessage(latestEvent)
+    || (discovery.isSuccess ? 'Búsqueda solicitada a Steam.' : '');
 
   // Auto-fetch new matches on mount (with 5-min staleness check)
   useEffect(() => {
-    if (!user?.steam_id || hasFetchedRef.current) return;
-    hasFetchedRef.current = true;
+    if (!steamId || autoFetchAccount.current === steamId) return;
+    autoFetchAccount.current = steamId;
 
-    const lastFetch = localStorage.getItem(`lastMatchFetch:${user.steam_id}`);
+    const lastFetch = localStorage.getItem(`lastMatchFetch:${steamId}`);
     const staleMs = 5 * 60 * 1000;
     if (lastFetch && Date.now() - parseInt(lastFetch, 10) < staleMs) return;
 
-    localStorage.setItem(`lastMatchFetch:${user.steam_id}`, Date.now().toString());
-    matchesApi.discover().catch(() => {});
-  }, [user?.steam_id]);
+    discover();
+  }, [steamId, discover]);
 
-  // Refresh match list when SSE reports a completed match
   useEffect(() => {
-    if (completedCount === 0) return;
-    const timer = setTimeout(() => {
-      queryClient.invalidateQueries({ queryKey: matchKeys.list(user?.steam_id) })
-        .finally(resetCompleted);
-    }, 1500); // small delay to let Redis propagate
-    return () => clearTimeout(timer);
-  }, [completedCount, queryClient, resetCompleted, user?.steam_id]);
+    if (historyRevision > 0) queryClient.invalidateQueries({ queryKey: matchKeys.list(steamId) });
+  }, [historyRevision, queryClient, steamId]);
 
   // Manual refresh handler
-  const handleRefreshMatches = useCallback(async () => {
-    if (refreshCooldown > 0) return;
-    try {
-      await matchesApi.discover();
-      setRefreshCooldown(60);
-      localStorage.setItem(`lastMatchFetch:${user?.steam_id}`, Date.now().toString());
-    } catch {
-      setRefreshCooldown(10);
-    }
-  }, [refreshCooldown, user?.steam_id]);
+  const handleRefreshMatches = () => {
+    discover(undefined, {
+      onSuccess: () => setRefreshCooldown(60),
+      onError: () => setRefreshCooldown(10),
+    });
+  };
 
   // Cooldown timer
   useEffect(() => {
@@ -149,11 +182,14 @@ const MatchHistoryPage = () => {
       }
       
       if (filterDate) {
-        result = result.filter(g => new Date(g.match_date) >= filterDate);
+        result = result.filter(g => {
+          const date = getPlayedDate(g.match_date);
+          return date && date >= filterDate;
+        });
       }
     }
 
-    return result;
+    return result.sort(newestMatchFirst);
   }, [games, filters]);
 
   // Get player stats from a game
@@ -202,7 +238,8 @@ const MatchHistoryPage = () => {
   }
 
   // Error state
-  if (error) {
+  if (matchesQuery.isError || discoveryError?.status === 401) {
+    const expired = matchesQuery.error?.status === 401 || discoveryError?.status === 401;
     return (
       <NavigationFrame>
         <div className="match-history-container">
@@ -210,7 +247,8 @@ const MatchHistoryPage = () => {
             <div className="matches-main-content">
               <div className="timeline-empty">
                 <h3>Error</h3>
-                <p>{error}</p>
+                <p role="alert">{expired ? 'Sesión expirada. Por favor, inicia sesión de nuevo.' : 'No se pudo cargar tu historial de partidas.'}</p>
+                {expired ? <Link to="/">Volver al inicio</Link> : <button onClick={() => matchesQuery.refetch()}>Reintentar</button>}
               </div>
             </div>
           </div>
@@ -244,17 +282,20 @@ const MatchHistoryPage = () => {
                 </div>
                 <button
                   onClick={handleRefreshMatches}
-                  disabled={refreshCooldown > 0}
+                  disabled={refreshCooldown > 0 || discovery.isPending}
                   className="refresh-matches-btn"
                   title={refreshCooldown > 0 ? `Disponible en ${refreshCooldown}s` : 'Buscar nuevas partidas'}
                 >
-                  {isProcessing ? '⏳ Procesando...' : refreshCooldown > 0 ? `${refreshCooldown}s` : '🔄 Buscar partidas'}
+                  {discovery.isPending || isProcessing ? '⏳ Procesando...' : refreshCooldown > 0 ? `${refreshCooldown}s` : '🔄 Buscar partidas'}
                 </button>
               </div>
-              {latestEvent && (isProcessing || latestEvent.stage === 'failed') && (
-                <div className="match-progress-bar">
+              {steamId && !needsCodes && (
+                <Link className="history-backfill-link" to="/history-backfill">Importar partidas anteriores</Link>
+              )}
+              {syncMessage && (
+                <div className="match-progress-bar" role="status">
                   <span className="progress-stage">
-                    {getPipelineMessage(latestEvent)}
+                    {syncMessage}{needsCodes && <> <Link to="/history-code">Configurar códigos de Steam</Link></>}
                   </span>
                 </div>
               )}

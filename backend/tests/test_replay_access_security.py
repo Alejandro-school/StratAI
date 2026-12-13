@@ -1,11 +1,13 @@
 import gzip
 import json
+from unittest.mock import AsyncMock
 
 import pytest
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.testclient import TestClient
 
 from backend.app.auth.dependencies import SteamUser, require_steam_user
+from backend.app.auth import match_access
 from backend.app.routes import dashboard
 
 
@@ -37,6 +39,8 @@ def write_replay_bundle(directory, owner=OWNER):
 @pytest.fixture
 def replay_client(tmp_path, monkeypatch):
     write_replay_bundle(tmp_path / "match_private")
+    write_replay_bundle(tmp_path / "match_faceit")
+    monkeypatch.setattr(match_access, "get_imported_match_ids", AsyncMock(return_value=frozenset({"private"})))
     monkeypatch.setattr(dashboard, "EXPORTS_PATH", tmp_path)
     app = FastAPI()
     app.include_router(dashboard.router)
@@ -66,3 +70,9 @@ def test_replay_rejects_unrelated_account(replay_client, suffix):
 def test_replay_allows_participant(replay_client, suffix):
     response = replay_client.get(f"/match/private/replay{suffix}", headers={"x-test-user": OWNER})
     assert response.status_code == 200
+
+
+@pytest.mark.parametrize("suffix", ["", "/metadata", "/round/1"])
+def test_offline_replay_is_excluded_even_when_account_played(replay_client, suffix):
+    response = replay_client.get(f"/match/faceit/replay{suffix}", headers={"x-test-user": OWNER})
+    assert response.status_code == 403

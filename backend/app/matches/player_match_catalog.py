@@ -7,7 +7,8 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Any
 
-from .canonical_repository import CanonicalMatch, iter_canonical_matches
+from .canonical_repository import CanonicalMatch, find_canonical_match
+from .match_dates import utc_match_date
 from .match_web_projection import project_match_metadata, project_player_summary
 
 
@@ -25,62 +26,42 @@ class PlayerMatch:
     total_rounds: int
 
 
-ManifestFingerprint = tuple[tuple[str, int, int], ...]
-
-
 def list_player_matches(
     steam_id: str,
     exports_directory: Path | str,
+    imported_match_ids: frozenset[str] | Mapping[str, str],
 ) -> tuple[PlayerMatch, ...]:
-    root = Path(exports_directory).resolve()
-    fingerprint = _manifest_fingerprint(root)
-    return _list_player_matches_cached(str(root), str(steam_id), fingerprint)
-
-
-def clear_player_match_cache() -> None:
-    _list_player_matches_cached.cache_clear()
-
-
-def _manifest_fingerprint(root: Path) -> ManifestFingerprint:
-    if not root.is_dir():
-        return ()
-
-    manifests: list[tuple[str, int, int]] = []
-    try:
-        directories = sorted(root.iterdir(), key=lambda path: path.name)
-    except OSError:
-        return ()
-
-    for directory in directories:
-        if not directory.is_dir() or not directory.name.startswith("match_"):
+    """Project only completed imports for this account that also contain its player."""
+    matches = []
+    for match_id in imported_match_ids:
+        match = find_canonical_match(exports_directory, match_id)
+        if match is None or match.match_id != match_id:
             continue
         try:
-            stat = (directory / "manifest.json").stat()
+            stat = (match.directory / "manifest.json").stat()
         except OSError:
             continue
-        manifests.append((directory.name, stat.st_mtime_ns, stat.st_size))
-    return tuple(manifests)
-
-
-@lru_cache(maxsize=128)
-def _list_player_matches_cached(
-    exports_directory: str,
-    steam_id: str,
-    _fingerprint: ManifestFingerprint,
-) -> tuple[PlayerMatch, ...]:
-    matches = [
-        player_match
-        for match in iter_canonical_matches(exports_directory)
-        if (player_match := _project_player_match(match, steam_id)) is not None
-    ]
+        import_date = imported_match_ids.get(match_id, "") if isinstance(imported_match_ids, Mapping) else ""
+        player_match = _cached_player_match(match.directory, steam_id, stat.st_mtime_ns, stat.st_size, import_date)
+        if player_match is not None:
+            matches.append(player_match)
     matches.sort(key=_player_match_sort_key, reverse=True)
     return tuple(matches)
 
 
-def _project_player_match(
-    match: CanonicalMatch,
+def clear_player_match_cache() -> None:
+    _cached_player_match.cache_clear()
+
+
+@lru_cache(maxsize=128)
+def _cached_player_match(
+    directory: Path,
     steam_id: str,
+    _manifest_mtime_ns: int,
+    _manifest_size: int,
+    import_date: str,
 ) -> PlayerMatch | None:
+    match = CanonicalMatch(directory)
     players = project_player_summary(match).get("players", [])
     player = next(
         (
@@ -94,6 +75,8 @@ def _project_player_match(
         return None
 
     metadata = project_match_metadata(match)
+    if not metadata["date"]:
+        metadata["date"] = import_date
     ct_score, t_score = _extract_scores(metadata)
     user_team = str(player.get("team") or "").upper()
     winner = str(metadata.get("winner") or "").upper()
@@ -156,7 +139,7 @@ def _safe_int(value: Any) -> int:
 
 def _player_match_sort_key(match: PlayerMatch) -> tuple[str, int, str]:
     return (
-        str(match.metadata.get("date") or ""),
+        utc_match_date(match.metadata.get("date")),
         match.export.manifest_mtime_ns(),
         match.match_id,
     )

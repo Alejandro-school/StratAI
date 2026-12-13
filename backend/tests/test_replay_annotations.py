@@ -1,4 +1,5 @@
 import json
+from unittest.mock import AsyncMock
 import pytest
 
 from fastapi import FastAPI, Request
@@ -6,6 +7,7 @@ from fastapi.testclient import TestClient
 from starlette.middleware.sessions import SessionMiddleware
 
 from backend.app.routes import replay_annotations
+from backend.app.auth import match_access
 from backend.app.utils import replay_annotations as annotation_storage
 from backend.tests.session_support import install_session_store
 from backend.tests.test_replay_access_security import write_replay_bundle
@@ -21,6 +23,7 @@ def create_client(tmp_path, monkeypatch) -> TestClient:
         {"metrics": {"steam_id": "76561198000000002"}},
     ]}), encoding="utf-8")
     monkeypatch.setattr(replay_annotations, "EXPORTS_PATH", exports)
+    monkeypatch.setattr(match_access, "get_imported_match_ids", AsyncMock(return_value=frozenset({"match-1"})))
 
     async def not_limited(*_args, **_kwargs):
         return False, 60

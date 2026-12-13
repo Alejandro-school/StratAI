@@ -16,6 +16,22 @@ incluye únicamente víctimas propias; se oculta atacante y arma cuando no se co
 al atacante. La salud enemiga queda fuera. Un contacto posterior no recupera
 retroactivamente una acción oculta.
 
+La proyección puede añadir `observations`, una lista de todos los testigos válidos
+del mismo contacto fechado, con `observer_id`, `tick` y `source`. Se ordena por el
+identificador local del observador, sin duplicados. `observation` permanece como
+campo compatible y coincide con el primer elemento; ese elemento no representa al
+único testigo. Reordenar los contactos nativos no cambia el conocimiento proyectado.
+El consumidor individual busca su propio testigo en la lista completa: los testigos
+ajenos mantienen acceso condicionado a comunicación y no acreditan observación
+propia. Cada testigo debe ser propio, estar disponible en la muestra y seguir vivo
+en el evento; la muestra no puede ser posterior al evento ni tener cuatro ticks de
+antigüedad. El validador conserva y comprueba todos los testigos adicionales y sigue
+aceptando registros históricos que sólo contienen `observation`.
+
+Esta extensión opcional de procedencia no cambia `stratai.replay_events@1`, el
+bundle canónico ni las versiones históricas guardadas. Tampoco acredita percepción
+humana ni añade resultados de combate, recursos enemigos o información futura.
+
 Los lanzamientos tienen identidad local. El enlace de humo con lanzamiento usa la
 identidad nativa del equipamiento; el inferno conserva autor nativo e identidad de
 efecto separados si no hay enlace positivo con proyectil. No se sustituye por una

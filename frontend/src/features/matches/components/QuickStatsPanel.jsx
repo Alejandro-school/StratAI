@@ -2,6 +2,7 @@
 // Sidebar panel with global stats and mini trend chart
 import React, { useMemo } from 'react';
 import { TrendingUp, TrendingDown, Target, Crosshair, Flame, Percent } from 'lucide-react';
+import { getPlayedDate } from '../matchDate';
 
 const CHART_WIDTH = 240;
 const CHART_HEIGHT = 60;
@@ -53,6 +54,7 @@ const TrendChart = ({ data }) => {
 };
 
 const QuickStatsPanel = ({ games, getPlayerStats }) => {
+  const datedGames = useMemo(() => (games || []).filter(game => getPlayedDate(game.match_date)), [games]);
   // Calculate aggregate stats
   const stats = useMemo(() => {
     if (!games || games.length === 0) {
@@ -77,7 +79,7 @@ const QuickStatsPanel = ({ games, getPlayerStats }) => {
     const wins = games.filter(g => g.result === 'victory').length;
 
     // Build trend data from last 10 games (reversed for chart)
-    const recentGames = games.slice(0, 10).reverse();
+    const recentGames = datedGames.slice(0, 10).reverse();
     const trendData = recentGames.map((game, idx) => {
       const ps = getPlayerStats(game);
       return {
@@ -115,8 +117,8 @@ const QuickStatsPanel = ({ games, getPlayerStats }) => {
     // Calculate current streak
     let streak = 0;
     let streakType = null;
-    for (let i = 0; i < games.length; i++) {
-      const currentResult = games[i].result === 'victory';
+    for (let i = 0; i < datedGames.length; i++) {
+      const currentResult = datedGames[i].result === 'victory';
       if (i === 0) {
         streakType = currentResult ? 'win' : 'loss';
         streak = 1;
@@ -139,7 +141,7 @@ const QuickStatsPanel = ({ games, getPlayerStats }) => {
       recentStreak: streak,
       streakType
     };
-  }, [games, getPlayerStats]);
+  }, [games, datedGames, getPlayerStats]);
 
   const getTrendIcon = () => {
     if (stats.kdTrend === 'up') return <TrendingUp size={14} className="trend-up" />;
@@ -209,10 +211,10 @@ const QuickStatsPanel = ({ games, getPlayerStats }) => {
       )}
 
       {/* Win/Loss visualization */}
-      <div className="recent-results">
+      {datedGames.length > 0 && <div className="recent-results">
         <span className="results-label">Últimas partidas</span>
         <div className="results-dots">
-          {games.slice(0, 10).map((game, idx) => (
+          {datedGames.slice(0, 10).map((game, idx) => (
             <div 
               key={game.match_id || `${game.map_name}-${idx}`}
               className={`result-dot ${game.result === 'victory' ? 'win' : 'loss'}`}
@@ -220,7 +222,7 @@ const QuickStatsPanel = ({ games, getPlayerStats }) => {
             />
           ))}
         </div>
-      </div>
+      </div>}
     </div>
   );
 };

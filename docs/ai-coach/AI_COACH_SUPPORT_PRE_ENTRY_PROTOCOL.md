@@ -1,6 +1,6 @@
 # Protocolo de preparación de apoyo anterior a la ejecución
 
-Diseño congelado `support_preparation_census/0.1.0-design.1`, fase 3E.11. Este documento especifica una población prospectiva de **cortes de preparación candidatos** para S2–S3; no acredita una entrada física, un compromiso táctico ni una nueva decisión elegible. El [plan](../AI_COACH_IMPLEMENTATION_PLAN.md) mantiene estado y siguiente acción. Se conservan el [piloto](AI_COACH_INITIAL_PILOT_DESIGN.md), los [anclajes 3E.1](../contracts/support/canonical-support-anchors-v1.md) y todas las capas posteriores.
+Diseño congelado `support_preparation_census/0.1.0-design.1`, fase 3E.11. Este documento especifica una población prospectiva de **cortes de preparación candidatos** para S2–S3; no acredita una entrada física, un compromiso táctico ni una nueva decisión elegible. El [plan](../AI_COACH_IMPLEMENTATION_PLAN.md) mantiene estado y siguiente acción. Se conservan el [piloto](../archive/ai-coach/AI_COACH_INITIAL_PILOT_DESIGN.md), los [anclajes 3E.1](../contracts/support/canonical-support-anchors-v1.md) y todas las capas posteriores.
 
 Es un diseño documental, fuera del registro runtime. No incorpora schemas, IDs estables al catálogo, productores, lectores, `DecisionExample` ni features nuevas al producto. Los ensayos sobre fuentes retenidas comprueban selección y consistencia del diseño; no constituyen una nueva extracción ni una validación de entrada física.
 

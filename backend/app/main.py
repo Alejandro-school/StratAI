@@ -28,6 +28,7 @@ from .middleware.security import (
 )
 from .logging_config import configure_logging
 from .auth import sessions
+from .matches import steam_imports
 
 configure_logging()
 
@@ -98,6 +99,7 @@ async def ready():
 
 @app.on_event("shutdown")
 async def shutdown() -> None:
+    await steam_imports.redis.aclose()
     await sessions.session_store.redis.aclose()
     await redis.aclose()
 

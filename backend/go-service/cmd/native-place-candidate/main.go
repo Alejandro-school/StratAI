@@ -2,6 +2,7 @@ package main
 
 import (
 	"crypto/sha256"
+	"cs2-demo-service/internal/buildinfo"
 	"embed"
 	"encoding/hex"
 	"encoding/json"
@@ -188,7 +189,7 @@ func run(o runOptions) (result error) {
 		"targets_sha256": o.targetsSHA, "targets_sha256_after": afterTargets, "targets_bytes": len(raw),
 		"target_bindings": cfg.Targets, "header": r.header, "property_name": placeField,
 		"code":      map[string]any{"version": producerVersion, "source_files": sources, "executable_sha256": executableHash, "executable_bytes": executableBytes, "go_build_info": buildInfo},
-		"capture":   map[string]any{"message_queue_buffer_size": 0, "availability_boundary": "FrameDone", "sdk": "demoinfocs/v5@v5.2.0", "last_processed_cut": r.now(), "snapshots": r.snapshots, "property_deliveries": r.deliveries, "state_changes": r.changes, "frames_sampled": r.framesSampled, "actors_sampled": r.actorsSampled},
+		"capture":   map[string]any{"message_queue_buffer_size": 0, "availability_boundary": "FrameDone", "sdk": "demoinfocs/v5@" + buildinfo.DemoinfocsVersion, "last_processed_cut": r.now(), "snapshots": r.snapshots, "property_deliveries": r.deliveries, "state_changes": r.changes, "frames_sampled": r.framesSampled, "actors_sampled": r.actorsSampled},
 		"artifacts": artifacts, "map_assets_loaded": false, "future_frames_processed": false, "training_allowed": false, "semantic_zone_accredited": false, "tactical_prediction_created": false,
 		"limitations": []string{
 			"Native last-place property is preserved verbatim; it is not geometric zone accreditation or a tactical destination.",

@@ -14,8 +14,10 @@ vi.mock("../hooks/useReplayController", () => ({ useReplayController: () => {
     { steam_id: "1", name: "Aliado", team: "T", alive: true, x: 10, y: 10, z: 0 },
     { steam_id: "2", name: "Rival oculto", team: "CT", alive: true, x: 800, y: 800, z: 0, money: 7000 },
   ], shots: [{ shooter_id: "2" }] }];
-  return { metadata: { map_name: "de_mirage" }, frames, currentFrame: frames[0], tick: 20,
-    roundData: { round: 1, start_tick:10, sound_information:mocks.sound, frames, events: [{ id: "death", tick: 15, type: "kill", killer_name: "Atacante secreto",
+  if(mocks.sound)frames[0].round_context={schema_id:'stratai.replay_round_context@2',round:1,tick:10,availability_tick:10,
+    phase:'unknown',freeze_end_tick:10,end_tick:null,clock_status:'unavailable',pause_state:'unknown',clock_evidence:{}};
+  return { metadata: { map_name: "de_mirage",tick_rate:64 }, frames, currentFrame: frames[0], tick: 20,
+    roundData: { round: 1, start_tick:10, event_context:{schema_id:'stratai.replay_events@1',events:[]},sound_information:mocks.sound, frames, events: [{ id: "death", tick: 15, type: "kill", killer_name: "Atacante secreto",
       killer_id: "2", killer_x: 700, killer_y: 700, victim_id: "3", victim_team: "CT", victim_name: "CT muerto", victim_x: 10, victim_y: 11 }] },
     events: [], roundsSummary: [{ round: 1 }], roundIndex: 1, actualRound: 1, tickRate: 64, startTick: 10, endTick: 99,
     progress: .1, focusPlayerId: "2", aiAnnotations: [{ text: "Hidden AI annotation" }],
@@ -25,12 +27,12 @@ vi.mock("../hooks/useReplayController", () => ({ useReplayController: () => {
 } }));
 
 describe("professional team replay integration", () => {
-  it('passes demo sound points separately to the map while keeping the factual callback free of hidden coordinates',()=>{
+  it('uses the shared admitted actor location for the map without sending native actor identity',()=>{
     const p=catalog.events.find(p=>p.event==='Base.Footstep');
     mocks.sound={schema_id:'stratai.calculated_sound_information@1',producer:'go.replay.native_sound_profile_3d_v1',
       catalog_id:catalog.catalog_id,catalog_sha256:SOUND_CATALOG_SHA256,
       emissions:[{id:'sound-emission:1',tick:15,availability_tick:15,profile:p.event,family:p.family,
-        source:'net.CMsgSosStartSoundEvent',native_sound_hash:p.hash,native_position:{X:0,Y:0,Z:100},
+        source:'net.CMsgSosStartSoundEvent',position_source:'native_sos_public.position',native_sound_hash:p.hash,native_position:{X:0,Y:0,Z:100},
         emitter_id:'2',emitter_side:'CT',radius_units:p.radius_units,radius_basis:p.radius_basis,
         native_observers:[{player_id:'1',side:'T',alive:true,native_position:{X:0,Y:0,Z:0}},
           {player_id:'2',side:'CT',alive:true,native_position:{X:20,Y:30,Z:110}}]}],
@@ -40,10 +42,13 @@ describe("professional team replay integration", () => {
     try {
       render(<Replay2DViewerV2 initialPerspective="T" onPerspectiveContext={onContext}/>);
       expect(mocks.canvas.mock.calls.at(-1)[0].soundReviewMarkers[0]).toMatchObject({x:20,y:30,z:110});
-      const raw=JSON.stringify(onContext.mock.calls.at(-1)[0]);
+      const context=onContext.mock.calls.at(-1)[0],raw=JSON.stringify(context);
+      expect(context.schema_id).toBe('stratai.team_replay_projection@13');
+      expect(context.sound_information.observations[0].emitter_location.position).toEqual({x:20,y:30,z:110});
+      expect(raw).not.toContain('native_observers');
       expect(raw).not.toContain('demo_emitter_at_sound_tick');
       expect(raw).not.toContain('soundReviewMarkers');
-      expect(screen.getByText(/Sonido · punto de la demo/)).toBeInTheDocument();
+      expect(screen.getByText(/Sonido · punto: contacto; aro rosa/)).toBeInTheDocument();
     } finally {mocks.sound=null;}
   });
   it("sends the same filtered context to canvas and caller and hides rival panels/annotations", () => {

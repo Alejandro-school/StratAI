@@ -1,6 +1,6 @@
 # Revisión experta de F01-K1 v0.2
 
-17 de septiembre de 2026. Recepción y documentación de la lectura del usuario, experto en el juego. El [plan](../../AI_COACH_IMPLEMENTATION_PLAN.md) fija la continuación; la [ficha presentada](../../ai-coach/AI_COACH_F01_K1_REVIEW_v0.2.md) se conserva como estímulo de revisión, sin reescribir sus premisas ni incorporar la respuesta retroactivamente.
+17 de septiembre de 2026. Recepción y documentación de la lectura del usuario, experto en el juego. El [plan](../../AI_COACH_IMPLEMENTATION_PLAN.md) fija la continuación; la [ficha presentada](AI_COACH_F01_K1_REVIEW_v0.2.md) se conserva como estímulo de revisión, sin reescribir sus premisas ni incorporar la respuesta retroactivamente.
 
 ## Respuesta literal
 

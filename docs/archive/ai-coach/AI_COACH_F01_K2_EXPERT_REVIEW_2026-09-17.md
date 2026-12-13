@@ -1,6 +1,6 @@
 # Recepción de la lectura experta de F01-K2 v0.2
 
-17 de septiembre de 2026. Se recibe la interpretación del usuario sobre la [ficha presentada](../../ai-coach/AI_COACH_F01_K2_REVIEW_v0.2.md), sin modificar esa ficha, K1 ni sus evidencias de preparación. El [recibo literal](../../evidence/AI_COACH_F01_K2_EXPERT_RESPONSE_2026-09-17.json) separa respuesta, síntesis y límites.
+17 de septiembre de 2026. Se recibe la interpretación del usuario sobre la [ficha presentada](AI_COACH_F01_K2_REVIEW_v0.2.md), sin modificar esa ficha, K1 ni sus evidencias de preparación. El [recibo literal](../../evidence/AI_COACH_F01_K2_EXPERT_RESPONSE_2026-09-17.json) separa respuesta, síntesis y límites.
 
 ## Respuesta y alcance
 

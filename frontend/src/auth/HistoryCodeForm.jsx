@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { API_URL } from '../utils/api';
+import { readShareCode } from '../features/matches/shareCode';
 import '../styles/Auth/codeForm.css';
 
 const HistoryCodeForm = () => {
@@ -30,7 +31,7 @@ const HistoryCodeForm = () => {
       if (status.configured) return;
       if (status.credential_status === 'needs_credentials') {
         throw new Error(
-          'Steam ha rechazado los códigos. Genera un código de autenticación nuevo y comprueba la última partida compartida.',
+          'Steam ha rechazado los códigos. Comprueba que ambos corresponden a tu cuenta en Soporte de Steam.',
         );
       }
       if (status.credential_status === 'discovery_failed') {
@@ -55,6 +56,11 @@ const HistoryCodeForm = () => {
       setError('Introduce ambos códigos para continuar.');
       return;
     }
+    const startingCode = readShareCode(knownCode);
+    if (!startingCode) {
+      setError('Pega el código CSGO de la partida o su enlace de Steam.');
+      return;
+    }
     setLoading(true);
     setError('');
     const controller = new AbortController();
@@ -67,7 +73,7 @@ const HistoryCodeForm = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           auth_code: authCode.trim(),
-          known_code: knownCode.trim(),
+          known_code: startingCode,
         }),
       });
       const data = await response.json().catch(() => ({}));
@@ -96,13 +102,17 @@ const HistoryCodeForm = () => {
         <div className="form-container">
           <header className="form-header">
             <h2>Conecta tu historial de partidas</h2>
-            <p className="subtitle">Conecta tu última partida y sincroniza las siguientes automáticamente.</p>
+            <p className="subtitle">
+              Copia los dos códigos de{' '}
+              <a href="https://help.steampowered.com/es/wizard/HelpWithGameIssue/?appid=730&amp;issueid=128" target="_blank" rel="noopener noreferrer">Soporte de Steam</a>.
+              StratAI buscará esa partida y las siguientes y descargará las demos disponibles.
+            </p>
           </header>
 
           <div className="input-group">
             <label htmlFor="authCode">
               <span className="label-text">Código de autenticación</span>
-              <span className="label-hint">Código de acceso al historial de CS2, no tu contraseña ni un código de Steam Guard</span>
+              <span className="label-hint">Autoriza a StratAI a consultar tu historial de CS2.</span>
             </label>
             <input
               id="authCode"
@@ -117,8 +127,8 @@ const HistoryCodeForm = () => {
 
           <div className="input-group">
             <label htmlFor="knownCode">
-              <span className="label-text">Último código compartido</span>
-              <span className="label-hint">Código de tu partida más reciente</span>
+              <span className="label-text">Código de la partida inicial</span>
+              <span className="label-hint">Pega el código CSGO de tu última partida completada que aparece en esa misma página.</span>
             </label>
             <input
               id="knownCode"

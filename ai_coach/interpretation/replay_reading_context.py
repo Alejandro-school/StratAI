@@ -5,7 +5,6 @@ are accepted. The frozen CS3 comparison remains a separate experiment.
 """
 from copy import deepcopy
 import hashlib
-import json
 import math
 
 from ai_coach.interpretation import context_comparison as comparison
@@ -13,7 +12,7 @@ from ai_coach.support.anchors import require
 from ai_coach.interpretation.replay_place_context import checked_place
 from ai_coach.interpretation.place_volumes import load_reference
 from ai_coach.interpretation.replay_round_context import checked_round_context
-from ai_coach.interpretation.replay_event_context import checked_events, checked_utility
+from ai_coach.interpretation.replay_event_context import checked_events, checked_utility, own_actor_predicate
 from ai_coach.interpretation import replay_factual_validation as factual
 from ai_coach.interpretation.replay_information import checked_information
 from ai_coach.interpretation.replay_utility_information import checked_utility_information
@@ -38,6 +37,10 @@ UTILITY_VERSION = "stratai.replay_context_input@8"
 UTILITY_PROJECTION = "stratai.team_replay_projection@10"
 SOUND_VERSION = "stratai.replay_context_input@9"
 SOUND_PROJECTION = "stratai.team_replay_projection@11"
+AVAILABLE_SOUND_VERSION = "stratai.replay_context_input@10"
+AVAILABLE_SOUND_PROJECTION = "stratai.team_replay_projection@12"
+AVAILABLE_KNOWLEDGE_VERSION = "stratai.replay_context_input@11"
+AVAILABLE_KNOWLEDGE_PROJECTION = "stratai.team_replay_projection@13"
 
 
 def digest(value):
@@ -47,16 +50,19 @@ def digest(value):
 class ReplayReadingSession:
     def __init__(self, packet):
         self._version = packet.get("schema_id")
-        require(self._version in (VERSION, C4_VERSION, ZONES_VERSION, ROUND_VERSION, EVENTS_VERSION, FACTUAL_VERSION, INFORMATION_VERSION, UTILITY_VERSION, SOUND_VERSION), "unknown replay input instrument")
-        sound = self._version == SOUND_VERSION
-        utility = self._version in (UTILITY_VERSION, SOUND_VERSION)
-        information = self._version in (INFORMATION_VERSION, UTILITY_VERSION, SOUND_VERSION)
-        strict = self._version in (FACTUAL_VERSION, INFORMATION_VERSION, UTILITY_VERSION, SOUND_VERSION)
-        actions = self._version in (EVENTS_VERSION, FACTUAL_VERSION, INFORMATION_VERSION, UTILITY_VERSION, SOUND_VERSION)
-        rounds = self._version in (ROUND_VERSION, EVENTS_VERSION, FACTUAL_VERSION, INFORMATION_VERSION, UTILITY_VERSION, SOUND_VERSION)
-        zones = self._version in (ZONES_VERSION, ROUND_VERSION, EVENTS_VERSION, FACTUAL_VERSION, INFORMATION_VERSION, UTILITY_VERSION, SOUND_VERSION)
+        available_knowledge = self._version == AVAILABLE_KNOWLEDGE_VERSION
+        available_sound = available_knowledge or self._version == AVAILABLE_SOUND_VERSION
+        instrument = SOUND_VERSION if available_sound else self._version
+        require(instrument in (VERSION, C4_VERSION, ZONES_VERSION, ROUND_VERSION, EVENTS_VERSION, FACTUAL_VERSION, INFORMATION_VERSION, UTILITY_VERSION, SOUND_VERSION), "unknown replay input instrument")
+        sound = instrument == SOUND_VERSION
+        utility = instrument in (UTILITY_VERSION, SOUND_VERSION)
+        information = instrument in (INFORMATION_VERSION, UTILITY_VERSION, SOUND_VERSION)
+        strict = instrument in (FACTUAL_VERSION, INFORMATION_VERSION, UTILITY_VERSION, SOUND_VERSION)
+        actions = instrument in (EVENTS_VERSION, FACTUAL_VERSION, INFORMATION_VERSION, UTILITY_VERSION, SOUND_VERSION)
+        rounds = instrument in (ROUND_VERSION, EVENTS_VERSION, FACTUAL_VERSION, INFORMATION_VERSION, UTILITY_VERSION, SOUND_VERSION)
+        zones = instrument in (ZONES_VERSION, ROUND_VERSION, EVENTS_VERSION, FACTUAL_VERSION, INFORMATION_VERSION, UTILITY_VERSION, SOUND_VERSION)
         c4 = self._version != VERSION
-        projection = {VERSION:PROJECTION, C4_VERSION:C4_PROJECTION, ZONES_VERSION:ZONES_PROJECTION, ROUND_VERSION:ROUND_PROJECTION, EVENTS_VERSION:EVENTS_PROJECTION, FACTUAL_VERSION:FACTUAL_PROJECTION, INFORMATION_VERSION:INFORMATION_PROJECTION, UTILITY_VERSION:UTILITY_PROJECTION, SOUND_VERSION:SOUND_PROJECTION}[self._version]
+        projection = AVAILABLE_KNOWLEDGE_PROJECTION if available_knowledge else AVAILABLE_SOUND_PROJECTION if available_sound else {VERSION:PROJECTION, C4_VERSION:C4_PROJECTION, ZONES_VERSION:ZONES_PROJECTION, ROUND_VERSION:ROUND_PROJECTION, EVENTS_VERSION:EVENTS_PROJECTION, FACTUAL_VERSION:FACTUAL_PROJECTION, INFORMATION_VERSION:INFORMATION_PROJECTION, UTILITY_VERSION:UTILITY_PROJECTION, SOUND_VERSION:SOUND_PROJECTION}[instrument]
         if zones:
             require(packet.get("map_name") == "de_mirage" and packet.get("place_reference_id") == load_reference()["reference_id"], "map reference differs")
         require(packet.get("side") == "T", "only framed T development readings")
@@ -184,12 +190,21 @@ class ReplayReadingSession:
             if sound:
                 signals = checked_sound_information(view, previous_sound)
                 fact(None, 'sound_information_policy', {k:signals[k] for k in ('source_status','communication_model','reception_status','geometry_model','build_compatibility','perception')}, 'estimated')
+                if available_sound:
+                    facts[-1]['value']['position_model'] = signals['position_model']
+                if available_knowledge:
+                    facts[-1]['value']['localization_model'] = signals['localization_model']
                 for row in signals['observations']:
                     # Raw native coordinates, exact geometric distance and profile
                     # names/hashes are audit inputs, not perceived enemy facts.
                     value = {k:row[k] for k in ('id','observer_id','kind','source_side','side_status','region','observation_tick','availability_tick','status','recipient_basis','recipients')}
                     value['source'] = {k:row['source'][k] for k in ('kind','reference','emission_reference','catalog_id','catalog_sha256')}
                     value['age_seconds'] = (view['tick']-row['observation_tick'])/rate
+                    if available_sound:
+                        value['source_position'] = deepcopy(row['source_position'])
+                        value['position_basis'] = signals['position_model']
+                    if available_knowledge:
+                        value['emitter_location'] = deepcopy(row['emitter_location'])
                     fact(None, 'sound_signal', value, 'estimated')
                 for player in signals['by_player']:
                     fact(f"P{int(player['player_id']):02d}", 'possible_sound_information', player, 'simulated')
@@ -206,6 +221,8 @@ class ReplayReadingSession:
                         "seconds_in_window":(death["tick"]-start)/rate, "knowledge":"simulated_team_communication"},
                         "status":"simulated" if strict else "observed", "seconds_in_window":(death["tick"]-start)/rate}
             if c4:
+                known_team_players = info['known_team_players'] if information else None
+                own_at = own_actor_predicate(view, known_team_players)
                 for event in view.get("events", []):
                     if not event["type"].startswith("bomb_"): continue
                     require(start <= event["tick"] <= event["availability_tick"] <= view["tick"], "future objective event")
@@ -213,7 +230,7 @@ class ReplayReadingSession:
                     require(bool(event.get("source", {}).get("reference")), "objective event source absent")
                     actor = event.get("player_id")
                     require(actor is None or (str(actor).isdigit() and 1 <= int(actor) <= 10), "nonlocal objective actor")
-                    require(actor is None or any(str(p["steam_id"]) == str(actor) and p["team"] == "T" for p in frame["players"]), "hidden objective actor")
+                    require(actor is None or own_at(actor, event['tick']), "hidden objective actor")
                     key = ("objective", event["id"])
                     if key not in events:
                         events[key] = {"id":f"E{len(events)+1}", "subject":f"P{int(actor):02d}" if actor else None,
@@ -221,10 +238,11 @@ class ReplayReadingSession:
                                 ("tick","availability_tick","knowledge","source","state_after","objective_phase","objective_sequence") if k in event},
                             "status":"observed", "seconds_in_window":(event["tick"]-start)/rate}
             if actions:
-                action_rows=checked_events(view,start)
+                known_team_players = info['known_team_players'] if information else None
+                action_rows=checked_events(view,start,known_team_players)
                 if strict:
                     factual.checked_event_positions(view, action_rows, start)
-                fact(None, 'own_utility_tracking', checked_utility(view,action_rows), 'simulated')
+                fact(None, 'own_utility_tracking', checked_utility(view,action_rows,known_team_players), 'simulated')
                 for event in action_rows:
                     key=('action',event['id'])
                     if key in events:
@@ -323,9 +341,26 @@ class ReplayReadingSession:
                 'Native source side and compatible region are demo-derived estimates, not player recognition. '
                 'Missing/unsupported/local-only/zero-volume sources abstain; profile build applicability and masking remain unverified. '
                 'Dated direct and shared memories remain separate. Multiple signals do not count enemies.')
+        if available_sound:
+            self._view['available_knowledge_model'] = 'own_actions_and_admitted_sound_origins@1'
+            self._view['reading_constraints'].append(
+                'Own utility tracking is available beyond visual contact under the agreed action-knowledge model. '
+                'Admitted sound source_position is the native origin of that dated audible emission under calculated '
+                'reception, not the remote actor position, recognized identity, visual contact or current tracking. '
+                'Use the delivered origin for spatial interpretation at its date; do not turn later silence into movement.')
+        if available_knowledge:
+            self._view['available_knowledge_model'] = 'available_player_team_knowledge@1'
+            self._view['reading_constraints'].append(
+                'IC100: use complete-demo precision for all legitimately available own/allied state, contacts, '
+                'sounds, utility, objective, resources, events and history at each cut. Direct vision is not a '
+                'universal requirement; model perceptual limitations do not remove player knowledge. '
+                'A located emitter_location is the actual player position at the admitted actor-attached sound tick. '
+                'An unavailable actor leaves the dated source_position usable; remote effects do not locate owners. '
+                'Opaque contacts express causal source continuity, not recognized identity, continuous tracking '
+                'or total enemy count. Missing data, subjective perception and future/silent positions stay unknown.')
 
     def consultation(self):
-        if self._version in (FACTUAL_VERSION, INFORMATION_VERSION, UTILITY_VERSION, SOUND_VERSION):
+        if self._version in (FACTUAL_VERSION, INFORMATION_VERSION, UTILITY_VERSION, SOUND_VERSION, AVAILABLE_SOUND_VERSION, AVAILABLE_KNOWLEDGE_VERSION):
             from ai_coach.interpretation.replay_factual_reading import StrictConsultation
             return StrictConsultation(self)
         return comparison.Consultation(self)

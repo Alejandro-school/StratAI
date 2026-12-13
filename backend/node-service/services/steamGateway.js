@@ -1,11 +1,12 @@
 const GlobalOffensive = require('globaloffensive');
 const SteamUser = require('steam-user');
-const { ShareCode } = require('globaloffensive-sharecode');
+const { decodeSteamSharecode } = require('./steamSharecode');
 const Language = require('globaloffensive/language.js');
 const Protos = require('globaloffensive/protobufs/generated/_load.js');
 const config = require('./config');
 const { botPool } = require('./botPool');
-const { normalizeGcDemoUrl } = require('./demoDownload');
+const { normalizeGcDemoUrl, validateLegacyGcDemoUrl } = require('./demoDownload');
+const { gcReplayEvidence } = require('./replayMembership');
 const { redisClient } = require('./redisClient');
 
 botPool.initialize();
@@ -24,19 +25,21 @@ async function readCachedResult(matchId) {
   const cached = await redisClient.get(cacheKey(matchId));
   if (!cached) return null;
   try {
-    const result = JSON.parse(cached);
-    return {
-      ...result,
-      demoUrl: normalizeGcDemoUrl(result.demoUrl).href,
-    };
+    const { demoUrl, alternateDemoUrls, legacyGcDemoUrls: _discard, ...metadata } = JSON.parse(cached);
+    const alternatives = Array.isArray(alternateDemoUrls) ? alternateDemoUrls : [];
+    const urls = selectDemoUrls([demoUrl, ...alternatives]);
+    // Older cache entries only contain the rewritten HTTPS URL.
+    if (urls) return { ...urls, ...metadata, nativeHttpsCount: metadata.nativeHttpsCount ?? null };
   } catch {
-    await redisClient.del(cacheKey(matchId));
-    return null;
+    // Discard malformed cached data and ask the GC for a fresh result.
   }
+  await redisClient.del(cacheKey(matchId));
+  return null;
 }
 
 async function cacheResult(matchId, result) {
-  await redisClient.set(cacheKey(matchId), JSON.stringify(result), {
+  const { legacyGcDemoUrls: _discard, ...cacheable } = result;
+  await redisClient.set(cacheKey(matchId), JSON.stringify(cacheable), {
     EX: config.ttl.demoUrl,
   });
 }
@@ -81,30 +84,59 @@ function sendRequest(pending) {
   }
 }
 
-function findDemoUrl(rounds) {
-  for (const round of rounds || []) {
-    if (typeof round.map !== 'string') continue;
+function selectDemoUrls(values, freshGc = false) {
+  const nativeHttps = [];
+  const upgradedHttps = [];
+  const literalLegacy = new Set();
+  for (const value of values) {
+    if (typeof value !== 'string') continue;
     try {
-      return normalizeGcDemoUrl(round.map).href;
+      const source = new URL(value);
+      const url = normalizeGcDemoUrl(source.href);
+      const candidates = source.protocol === 'https:' ? nativeHttps : upgradedHttps;
+      candidates.push(url.href);
+      if (freshGc && source.protocol === 'http:') {
+        literalLegacy.add(validateLegacyGcDemoUrl(value).href);
+      }
     } catch {
       // Non-URL map names and unapproved hosts are not downloadable demos.
     }
   }
-  return null;
+  const [demoUrl, ...alternateDemoUrls] = new Set([...nativeHttps, ...upgradedHttps]);
+  if (!demoUrl) return null;
+  const result = { demoUrl, nativeHttpsCount: new Set(nativeHttps).size };
+  if (alternateDemoUrls.length) result.alternateDemoUrls = alternateDemoUrls;
+  if (!nativeHttps.length && literalLegacy.size) result.legacyGcDemoUrls = [...literalLegacy];
+  return result;
+}
+
+function findDemoUrl(rounds) {
+  return selectDemoUrls((rounds || []).map(round => round?.map))?.demoUrl ?? null;
 }
 
 function configureMatchListeners() {
   if (listenerConfigured) return;
   listenerConfigured = true;
 
-  const onMatchList = (matches) => {
+  const onMatchList = (bot, matches) => {
     for (const match of matches || []) {
       const matchId = match.matchid?.toString();
       const pending = pendingRequests.get(matchId);
-      if (!pending) continue;
+      if (!pending || pending.bot !== bot) continue;
 
-      const demoUrl = findDemoUrl(match.roundstatsall);
-      if (!demoUrl) {
+      const rounds = match.roundstatsall || [];
+      const matchTime = match.matchtime || 0;
+      const metadata = {
+        matchID: matchId,
+        replayEvidence: gcReplayEvidence(match),
+        matchDate: matchTime > 0 ? new Date(matchTime * 1000).toISOString() : '',
+      };
+      if (pending.rosterOnly) {
+        finishRequest(pending, null, metadata);
+        continue;
+      }
+      const urls = selectDemoUrls([...rounds.map(round => round?.map), match.roundstats_legacy?.map], true);
+      if (!urls) {
         if (pending.retries < pending.maxRetries) {
           pending.retries += 1;
           releaseBot(pending);
@@ -118,15 +150,13 @@ function configureMatchListeners() {
         continue;
       }
 
-      const lastRound = match.roundstatsall[match.roundstatsall.length - 1];
-      const matchTime = match.matchtime || 0;
+      const lastRound = rounds.at(-1) || match.roundstats_legacy;
       const result = {
-        demoUrl,
+        ...urls,
+        ...metadata,
         matchDuration: lastRound?.match_duration || 0,
-        matchDate: matchTime > 0 ? new Date(matchTime * 1000).toISOString() : '',
         matchTime,
         mapName: lastRound?.reservation?.game_map_key || '',
-        matchID: matchId,
       };
       cacheResult(matchId, result).catch(() => {});
       finishRequest(pending, null, result);
@@ -134,18 +164,28 @@ function configureMatchListeners() {
   };
 
   for (const bot of botPool.bots) {
-    bot.csgo.on('matchList', onMatchList);
+    bot.csgo.on('matchList', matches => onMatchList(bot, matches));
   }
 }
 
-async function resolveSharecode(sharecode, maxRetries = 2, forceRefresh = false) {
+async function requestFullGameInfo(sharecode, maxRetries, forceRefresh, rosterOnly) {
   configureMatchListeners();
-  const decoded = new ShareCode(sharecode).decode();
-  const matchId = decoded.matchId.toString();
-  if (forceRefresh) await redisClient.del(cacheKey(matchId));
-  const cached = forceRefresh ? null : await readCachedResult(matchId);
-  if (cached) return cached;
-  if (pendingRequests.has(matchId)) return pendingRequests.get(matchId).promise;
+  const decoded = decodeSteamSharecode(sharecode);
+  if (!decoded) throw new Error('Invalid Steam match share code');
+  const matchId = decoded.matchId;
+  if (!rosterOnly) {
+    if (forceRefresh) await redisClient.del(cacheKey(matchId));
+    const cached = forceRefresh ? null : await readCachedResult(matchId);
+    if (cached) return cached;
+  }
+  const existing = pendingRequests.get(matchId);
+  if (existing) {
+    if (existing.rosterOnly === rosterOnly && existing.decoded.outcomeId === decoded.outcomeId &&
+        existing.decoded.token === decoded.token) return existing.promise;
+    // The GC response correlates by match ID. Serialize different requests for that match.
+    await existing.promise.catch(() => {});
+    return requestFullGameInfo(sharecode, maxRetries, forceRefresh, rosterOnly);
+  }
 
   let resolvePromise;
   let rejectPromise;
@@ -154,7 +194,7 @@ async function resolveSharecode(sharecode, maxRetries = 2, forceRefresh = false)
     rejectPromise = reject;
   });
   const pending = {
-    matchId,
+    matchId, rosterOnly,
     decoded,
     maxRetries,
     retries: 0,
@@ -171,6 +211,14 @@ async function resolveSharecode(sharecode, maxRetries = 2, forceRefresh = false)
   return promise;
 }
 
+function resolveSharecode(sharecode, maxRetries = 2, forceRefresh = false) {
+  return requestFullGameInfo(sharecode, maxRetries, forceRefresh, false);
+}
+
+function resolveReplayRoster(sharecode) {
+  return requestFullGameInfo(sharecode, 0, true, true);
+}
+
 async function iniciarSesionSteam() {
   if (botPool.bots.length === 0) {
     throw new Error('No Steam bot credentials are configured');
@@ -185,4 +233,5 @@ module.exports = {
   findDemoUrl,
   iniciarSesionSteam,
   resolveSharecode,
+  resolveReplayRoster,
 };

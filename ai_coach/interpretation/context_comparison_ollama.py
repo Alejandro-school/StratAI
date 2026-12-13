@@ -4,6 +4,7 @@ from copy import deepcopy
 from dataclasses import asdict, dataclass
 import ipaddress
 import json
+import math
 import time
 from urllib.error import HTTPError
 from urllib.parse import urlsplit
@@ -25,7 +26,12 @@ FOCUSED_HYPOTHESIS_VERSION = "1.6.0-local.1"
 REGION_HYPOTHESIS_VERSION = "1.7.0-local.1"
 CONTEXTUAL_VERSION = "1.8.0-local.1"
 GROUNDED_VERSION = "1.9.0-local.1"
-CONTEXTUAL_VERSIONS = (CONTEXTUAL_VERSION, GROUNDED_VERSION)
+LOCAL_UNCERTAINTY_VERSION = "1.10.0-local.1"
+TEMPORAL_CONTEXT_VERSION = "1.11.0-local.1"
+PREMISE_REVIEW_VERSION = "1.12.0-local.1"
+CONTEXTUAL_DECISION_VERSION = "1.13.0-local.1"
+GROUNDED_VERSIONS = (GROUNDED_VERSION, LOCAL_UNCERTAINTY_VERSION, TEMPORAL_CONTEXT_VERSION, PREMISE_REVIEW_VERSION, CONTEXTUAL_DECISION_VERSION)
+CONTEXTUAL_VERSIONS = (CONTEXTUAL_VERSION, *GROUNDED_VERSIONS)
 HYPOTHESIS_VERSIONS = (HYPOTHESIS_VERSION, BOUNDED_HYPOTHESIS_VERSION, FOCUSED_HYPOTHESIS_VERSION, REGION_HYPOTHESIS_VERSION)
 TEMPLATE_VERSIONS = (TEMPLATE_VERSION, *HYPOTHESIS_VERSIONS)
 ADAPTER_VERSIONS = (LEGACY_VERSION, DICTIONARY_VERSION, VERSION, *TEMPLATE_VERSIONS, *CONTEXTUAL_VERSIONS)
@@ -60,6 +66,13 @@ class Config:
     timeout_seconds: int = 240
     think: bool = True
     seed: int = 17
+    # Legacy defaults stay byte-compatible. Model-specific trials opt in.
+    temperature: float = 0
+    presence_penalty: float = 0
+    top_p: float | None = None
+    top_k: int | None = None
+    min_p: float | None = None
+    repeat_penalty: float | None = None
 
     def __post_init__(self):
         parsed = urlsplit(self.endpoint)
@@ -69,6 +82,18 @@ class Config:
         require(parsed.path in ("", "/") and parsed.port is not None, "endpoint must be a local origin with port")
         require(self.model == MODEL and self.digest == DIGEST, "unsealed local model")
         require(1 <= self.max_calls <= 8 and 1 <= self.num_predict < self.num_ctx <= 262_144, "invalid generation limits")
+        for name, lower, upper, exclusive in (
+            ('temperature', 0, None, False), ('presence_penalty', -2, 2, False),
+            ('top_p', 0, 1, True), ('min_p', 0, 1, False), ('repeat_penalty', 0, None, True),
+        ):
+            value = getattr(self, name)
+            if value is None:
+                require(name not in ('temperature', 'presence_penalty'), f'invalid sampling {name}')
+                continue
+            require(type(value) in (int, float) and math.isfinite(value)
+                    and (value > lower if exclusive else value >= lower)
+                    and (upper is None or value <= upper), f'invalid sampling {name}')
+        require(self.top_k is None or (type(self.top_k) is int and self.top_k >= 0), 'invalid sampling top_k')
 
 
 class NoRedirect(HTTPRedirectHandler):
@@ -165,7 +190,11 @@ def model_content(access, value, version):
                         FOCUSED_HYPOTHESIS_VERSION: model_context.TEMPLATE_VERSION,
                         REGION_HYPOTHESIS_VERSION: model_context.TEMPLATE_VERSION,
                         CONTEXTUAL_VERSION: model_context.TEMPLATE_VERSION,
-                        GROUNDED_VERSION: model_context.TEMPLATE_VERSION}[version]
+                        GROUNDED_VERSION: model_context.TEMPLATE_VERSION,
+                        LOCAL_UNCERTAINTY_VERSION: model_context.TEMPLATE_VERSION,
+                        TEMPORAL_CONTEXT_VERSION: model_context.TEMPLATE_VERSION,
+                        PREMISE_REVIEW_VERSION: model_context.TEMPLATE_VERSION,
+                        CONTEXTUAL_DECISION_VERSION: model_context.TEMPLATE_VERSION}[version]
         return compact(model_context.pack(value, version=wire_version))
     return compact(value)
 
@@ -174,12 +203,34 @@ def initial_messages(access, *, version=VERSION):
     require(version in ADAPTER_VERSIONS, "unknown adapter version")
     require(bool(getattr(access, "contextual_selection", False)) == (version in CONTEXTUAL_VERSIONS),
             "adapter requires matching contextual session")
-    require(bool(getattr(access, "grounded_selection", False)) == (version == GROUNDED_VERSION),
+    require(bool(getattr(access, "grounded_selection", False)) == (version in GROUNDED_VERSIONS),
             "adapter requires matching grounded session")
+    require(bool(getattr(access, "local_uncertainty_selection", False)) == (version in (LOCAL_UNCERTAINTY_VERSION, TEMPORAL_CONTEXT_VERSION, PREMISE_REVIEW_VERSION, CONTEXTUAL_DECISION_VERSION)),
+            "adapter requires matching local uncertainty session")
+    require(bool(getattr(access, "temporal_context_selection", False)) == (version in (TEMPORAL_CONTEXT_VERSION, PREMISE_REVIEW_VERSION, CONTEXTUAL_DECISION_VERSION)),
+            "adapter requires matching temporal context session")
+    require(bool(getattr(access, "premise_review_selection", False)) == (version in (PREMISE_REVIEW_VERSION, CONTEXTUAL_DECISION_VERSION)),
+            "adapter requires matching premise review session")
+    require(bool(getattr(access, "decision_basis_selection", False)) == (version == CONTEXTUAL_DECISION_VERSION),
+            "adapter requires matching contextual decision session")
     if version in CONTEXTUAL_VERSIONS:
         from ai_coach.interpretation.replay_contextual_reading import PROMPT
-        if version == GROUNDED_VERSION:
+        if version in GROUNDED_VERSIONS:
             from ai_coach.interpretation.replay_grounded_reading import PROMPT
+        if version == LOCAL_UNCERTAINTY_VERSION:
+            from ai_coach.interpretation.replay_local_uncertainty import PROMPT
+        if version == TEMPORAL_CONTEXT_VERSION:
+            from ai_coach.interpretation.replay_temporal_context import PROMPT
+        if version == PREMISE_REVIEW_VERSION:
+            from ai_coach.interpretation.replay_premise_review import PROMPT
+        if version == CONTEXTUAL_DECISION_VERSION:
+            from ai_coach.interpretation.replay_contextual_decision import PROMPT
+        if getattr(access, 'available_player_knowledge', False):
+            from ai_coach.interpretation.replay_contextual_reading import available_knowledge_prompt
+            PROMPT = available_knowledge_prompt(PROMPT)
+        elif getattr(access, 'available_sound_positions', False):
+            from ai_coach.interpretation.replay_contextual_reading import available_sound_prompt
+            PROMPT = available_sound_prompt(PROMPT)
         return [{"role":"system", "content":PROMPT + "\n" + model_context.TEMPLATE_INSTRUCTIONS},
                 {"role":"user", "content":model_content(access, access.initial(), version)},
                 {"role":"user", "content":compact(access.current_overview())}]
@@ -220,10 +271,18 @@ def initial_messages(access, *, version=VERSION):
 
 
 def request_body(access, messages, config):
-    return {"model": config.model, "messages": deepcopy(messages), "stream": False,
+    visible = deepcopy(messages)
+    if getattr(access, 'decision_basis_selection', False):
+        visible.append({'role': 'user', 'content': compact(access.output_contract())})
+    options = {"num_ctx": config.num_ctx, "num_predict": config.num_predict,
+               "temperature": config.temperature, "seed": config.seed, "presence_penalty": config.presence_penalty}
+    for name in ('top_p', 'top_k', 'min_p', 'repeat_penalty'):
+        value = getattr(config, name)
+        if value is not None:
+            options[name] = value
+    return {"model": config.model, "messages": visible, "stream": False,
             "think": config.think, "format": schema(access), "truncate": False, "shift": False,
-            "keep_alive": "5m", "options": {"num_ctx": config.num_ctx, "num_predict": config.num_predict,
-                                             "temperature": 0, "seed": config.seed, "presence_penalty": 0}}
+            "keep_alive": "5m", "options": options}
 
 
 def consume(access, response, messages, config, *, version=VERSION):
@@ -289,8 +348,8 @@ def interpret(session, client, *, record=lambda row: None, version=VERSION):
     require(version in ADAPTER_VERSIONS, "unknown adapter version")
     input_version = getattr(session, "_version", "")
     require(not input_version.startswith("stratai.replay_context_input@")
-            or input_version in ("stratai.replay_context_input@6", "stratai.replay_context_input@7", "stratai.replay_context_input@8", "stratai.replay_context_input@9"),
-            "historical replay inputs are read-only; use protected input@6, @7, @8 or @9 for new generation")
+            or input_version in ("stratai.replay_context_input@6", "stratai.replay_context_input@7", "stratai.replay_context_input@8", "stratai.replay_context_input@9", "stratai.replay_context_input@10", "stratai.replay_context_input@11"),
+            "historical replay inputs are read-only; use protected input@6 through @10 for new generation")
     config = client.config
     access = session.consultation()
     messages = initial_messages(access, version=version)

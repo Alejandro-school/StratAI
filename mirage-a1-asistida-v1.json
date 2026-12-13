@@ -1,0 +1,148 @@
+{
+  "id": "mirage-a1-asistida-v1",
+  "review": "assisted",
+  "agenda": "ef70e06d3e2e8c27563d497434944774a6c41090d2ea2d3e41c3da3806246fdd",
+  "first": "82098baab4689e2331767f3866b3788fd1550924fc6cee749cf75a8cd23cbc55",
+  "seal": "77da3cfbb19e5bf6b10d6e94a7eefd69f51a966a38ce66fdae51f406d0163db4",
+  "complete": true,
+  "answers": {
+    "P01-1": {
+      "judgment": "good",
+      "reason": "Acompaña bien al equipo. En este caso, A2 es el primero y A1 el último, queda muy lejos para acompañarlo, pero acompaña al resto del equipo. Así que esta bien",
+      "same": null,
+      "tick": 76586
+    },
+    "P02-1": {
+      "judgment": "good",
+      "reason": "Sigue acompñanando bien al equipo, es el bomba, entra el último y va con ellos.",
+      "same": null,
+      "tick": 76714
+    },
+    "P04-1": {
+      "judgment": "good",
+      "reason": "Entra justo con Aliado 3 al site. Son los últimos y no pasa nada, alguien tiene que serlo, lo importante es que han entrado con el equipo",
+      "same": null,
+      "tick": 77194
+    },
+    "P03-1": {
+      "judgment": "good",
+      "reason": "Lo esta acompañando pero como último jugador, A4 ya esta un poco mas avanzado y esta acompañado de 2 jugadores mas.",
+      "same": null,
+      "tick": 76746
+    },
+    "P01-2": {
+      "judgment": "good",
+      "reason": "Es lo mismo, están entrando todos como equipo. Esta bien acompañado.",
+      "same": null,
+      "tick": 76938
+    },
+    "P04-2": {
+      "judgment": "repeat",
+      "reason": "Esta plantando la bomba, ya están dentro.",
+      "same": "P01-1",
+      "tick": null
+    },
+    "P05-1": {
+      "judgment": "none",
+      "reason": "Los compañeros están presionando en A y el jugador esta en ratas, no puede apoyar la entrada en A.",
+      "same": null,
+      "tick": null
+    },
+    "P06-1": {
+      "judgment": "good",
+      "reason": "A1 entra junto a A2, por detrás ya que tiene la bomba, es correcta la entrada.",
+      "same": null,
+      "tick": 92668
+    },
+    "P06-2": {
+      "judgment": "unclear",
+      "reason": "A1 ya esta dentro del site con A2. No tiene sentido esto.",
+      "same": null,
+      "tick": null
+    },
+    "P07-1": {
+      "judgment": "good",
+      "reason": "Es un ejecute en A, Esta lanzando un humo y esta atrasado, por tanto, será de los últimos en entrar, pero entra con el equipo. Es correcto, no hay ningún fallo.",
+      "same": null,
+      "tick": 102202
+    },
+    "P08-1": {
+      "judgment": "repeat",
+      "reason": "Exactamente lo mismo que la otra decisión",
+      "same": "P07-1",
+      "tick": null
+    },
+    "P09-1": {
+      "judgment": "alternative",
+      "reason": "La bomba esta caída en el medio, no tiene sentido que apoye al jugador de B a entrar al site cuando tienen que recuperar la bomba. Podría haberlo echo e ir los 2 juntos por B, o mantenerse en medio para intentar recuperar la bomba. Esta bien.",
+      "same": null,
+      "tick": 114281
+    },
+    "P10-1": {
+      "judgment": "good",
+      "reason": "Acompaña correctamente a Aliado 1.",
+      "same": null,
+      "tick": 120639
+    },
+    "P11-1": {
+      "judgment": "none",
+      "reason": "El jugador estaba en la otra punta del mapa, no puede acompañar al aliado 3.",
+      "same": null,
+      "tick": null
+    },
+    "P12-1": {
+      "judgment": "good",
+      "reason": "Esta corriendo con la bomba ya que aliado 1 ha tomado el control de B. Es correcto el apoyo.",
+      "same": null,
+      "tick": 133535
+    },
+    "P13-1": {
+      "judgment": "none",
+      "reason": "Ya están dentro de B, no tiene sentido analizar nada de entrada aqui",
+      "same": null,
+      "tick": null
+    },
+    "P14-1": {
+      "judgment": "good",
+      "reason": "Entra bien, Aliado 2 tiene el control y el entra para plantar la bomba y aprovechar ese espacio que ha ganado.",
+      "same": null,
+      "tick": 154411
+    },
+    "P15-1": {
+      "judgment": "none",
+      "reason": "No, Aliado 2 esta yendo hacia A cuando A1 esta yendo hacia ratas. Y no hay entrada, han echo un split push para ganar información",
+      "same": null,
+      "tick": null
+    },
+    "P16-1": {
+      "judgment": "good",
+      "reason": "Acompaña bien, de hecho, es el primero que entra.",
+      "same": null,
+      "tick": 170462
+    },
+    "P16-2": {
+      "judgment": "none",
+      "reason": "Acaban de plantar la bomba. Ya están dentro, no tiene sentido.",
+      "same": null,
+      "tick": null
+    },
+    "P17-1": {
+      "judgment": "good",
+      "reason": "Entra el primero junto a Aliado 3, es correcto la entrada y el acompañamiento.",
+      "same": null,
+      "tick": 83338
+    },
+    "P18-1": {
+      "judgment": "good",
+      "reason": "Entran juntos y va a plantar, es correcto.",
+      "same": null,
+      "tick": 95967
+    },
+    "P19-1": {
+      "judgment": "none",
+      "reason": "A1 esta en escaleras de A y Aliado 2 esta entrando en B, es imposible que lo acompañe",
+      "same": null,
+      "tick": null
+    }
+  }
+}

@@ -37,6 +37,7 @@ var (
 
 type dependencies struct {
 	parse                         func(string) (*parserpkg.ParseDemoResult, error)
+	parsePlayerContext            func(string) (*parserpkg.ParseDemoResult, error)
 	parseEconomy                  func(string) (*parserpkg.ParseDemoResult, error)
 	parseEconomyV2                func(string) (*parserpkg.ParseDemoResult, error)
 	parseEconomySources           func(string) (*parserpkg.ParseDemoResult, error)
@@ -182,6 +183,7 @@ type options struct {
 	coverPackagesRoot                        string
 	exitRoutePackagesRoot                    string
 	buildIDValue                             string
+	playerContext                            bool
 	navigationSmoke                          bool
 	aiCoachSmoke                             bool
 	aiCoachFullDemoValidation                bool
@@ -205,6 +207,17 @@ type options struct {
 	visualContactSmokeFrames                 int
 }
 
+// These isolated candidate modes have their own parsers or validation reports.
+func (opts options) hasValidationMode() bool {
+	return opts.navigationSmoke || opts.aiCoachSmoke || opts.aiCoachFullDemoValidation ||
+		opts.aiCoachExposureValidation || opts.aiCoachCoverValidation || opts.aiCoachExitRouteValidation ||
+		opts.aiCoachSpatialCandidate || opts.aiCoachEconomyCandidate || opts.aiCoachSupportCandidate ||
+		opts.aiCoachSupportPhysicalCandidate || opts.aiCoachSupportObjectiveCandidate || opts.aiCoachSupportC4Candidate ||
+		opts.aiCoachSupportObjectiveClockCandidate || opts.aiCoachSupportAttemptOriginCandidate ||
+		opts.aiCoachSupportObjectivePositionCandidate || opts.aiCoachSupportNativeMotionCandidate ||
+		opts.aiCoachSupportWeaponTimingCandidate || opts.aiCoachSupportVisualContactCandidate
+}
+
 func main() {
 	os.Exit(run(
 		os.Args[1:],
@@ -212,6 +225,7 @@ func main() {
 		os.Stderr,
 		dependencies{
 			parse:                                  parserpkg.ParseDemoWithReplay,
+			parsePlayerContext:                     parserpkg.ParseDemoWithReplaySoundInformation,
 			parseEconomy:                           parserpkg.ParseDemoWithEconomyObservation,
 			parseEconomyV2:                         parserpkg.ParseDemoWithEconomyInitialFrontiers,
 			parseEconomySources:                    parserpkg.ParseDemoWithEconomyNativeSources,
@@ -283,7 +297,7 @@ func run(args []string, stdout, stderr io.Writer, deps dependencies) int {
 		}
 	}
 	navigationSmokeEnabled := opts.navigationSmoke || opts.aiCoachSmoke || opts.aiCoachFullDemoValidation
-	smokeEnabled := navigationSmokeEnabled || opts.aiCoachExposureValidation || opts.aiCoachCoverValidation || opts.aiCoachExitRouteValidation || opts.aiCoachEconomyCandidate || opts.aiCoachSupportCandidate || opts.aiCoachSupportPhysicalCandidate || opts.aiCoachSupportObjectiveCandidate || opts.aiCoachSupportC4Candidate || opts.aiCoachSupportObjectiveClockCandidate || opts.aiCoachSupportAttemptOriginCandidate || opts.aiCoachSupportObjectivePositionCandidate || opts.aiCoachSupportNativeMotionCandidate || opts.aiCoachSupportWeaponTimingCandidate || opts.aiCoachSupportVisualContactCandidate
+	smokeEnabled := opts.playerContext || opts.hasValidationMode()
 	if smokeEnabled {
 		if err := validateNavigationSmokeOutputRoot(opts.outputRoot); err != nil {
 			fmt.Fprintf(stderr, "AI Coach smoke output validation failed: %v\n", err)
@@ -332,6 +346,9 @@ func run(args []string, stdout, stderr io.Writer, deps dependencies) int {
 	}
 
 	parse := deps.parse
+	if opts.playerContext {
+		parse = deps.parsePlayerContext
+	}
 	if opts.aiCoachSupportCandidate {
 		parse = deps.parseSupport
 	}
@@ -407,6 +424,15 @@ func run(args []string, stdout, stderr io.Writer, deps dependencies) int {
 		emitResult(stdout, commandResult{
 			Status: "failed", Stage: "parse", SourceAlias: opts.sourceAlias,
 			ErrorCode: "parser_context_unavailable",
+		})
+		return 4
+	}
+
+	if opts.playerContext && parsed.Context.ReplayData == nil {
+		fmt.Fprintln(stderr, "parse demo: player context replay unavailable")
+		emitResult(stdout, commandResult{
+			Status: "failed", Stage: "parse", SourceAlias: opts.sourceAlias,
+			ErrorCode: "player_context_replay_unavailable",
 		})
 		return 4
 	}
@@ -1181,6 +1207,7 @@ func parseOptions(args []string, stderr io.Writer) (options, error) {
 	flags.StringVar(&opts.coverPackagesRoot, "cover-packages-root", "", "versioned cover package registry root")
 	flags.StringVar(&opts.exitRoutePackagesRoot, "exit-route-packages-root", "", "versioned exit-route package registry root")
 	flags.StringVar(&opts.buildIDValue, "build-id", buildID, "deterministic build identifier")
+	flags.BoolVar(&opts.playerContext, "player-context", false, "capture player contacts, visible utility and sound information in an isolated temporary replay export")
 	flags.BoolVar(&opts.navigationSmoke, "navigation-smoke", false, "validate candidate navigation timing on the parsed demo")
 	flags.BoolVar(&opts.aiCoachSmoke, "ai-coach-smoke", false, "validate all implemented AI Coach candidate facts on the parsed demo")
 	flags.BoolVar(&opts.aiCoachFullDemoValidation, "ai-coach-full-demo-validation", false, "validate implemented AI Coach candidate facts across the complete parsed demo")
@@ -1207,6 +1234,9 @@ func parseOptions(args []string, stderr io.Writer) (options, error) {
 	}
 	if flags.NArg() != 0 {
 		return options{}, errors.New("positional arguments are not allowed")
+	}
+	if opts.playerContext && opts.hasValidationMode() {
+		return options{}, errors.New("--player-context requires a standalone temporary export")
 	}
 	if opts.economyCandidateVersion < 1 || opts.economyCandidateVersion > 11 || (opts.economyCandidateVersion >= 2 && !opts.aiCoachEconomyCandidate) {
 		return options{}, errors.New("economic candidate version requires standalone economy mode and version 1 through 8")

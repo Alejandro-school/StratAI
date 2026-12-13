@@ -112,16 +112,11 @@ backend/go-service/IA.zip
 
 # Capturas y artefactos regenerables de revisión local
 .playwright-cli/
-/output/playwright/
-/outputs/**/retained-builds/
-/outputs/**/packaging-stage/
-/outputs/**/packaging-v*/
-/outputs/**/publish-stage/
-/outputs/**/publish-final/
-/outputs/security-fixes-2026-10-15/tooling/
-/outputs/security-fixes-2026-10-15/clean-python/
-/outputs/security-fixes-2026-10-15/pytest-*/
-/outputs/security-fixes-2026-10-15/source-snapshot/
+# Local historical artifacts are retained on disk, not application source.
+/output/*
+!/output/README.md
+/outputs/*
+!/outputs/README.md
 
 # Source assets required by the official landing and its regression checks.
 !frontend/public/landing-world/mirage-exploration.glb

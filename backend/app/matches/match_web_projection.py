@@ -5,16 +5,20 @@ from collections.abc import Mapping
 from typing import Any
 
 from .canonical_repository import CanonicalMatch, thaw_json
+from .match_dates import utc_match_date
 
 
 def project_match_metadata(match: CanonicalMatch) -> dict[str, Any]:
     data = match.match()
+    played_at = data.get("played_at")
+    if not utc_match_date(played_at) or match.match_metadata().get("played_at_status") not in (None, "observed"):
+        played_at = ""
     return {
         "match_id": data.get("match_id", match.match_id),
         "map_name": data.get("map_name", ""),
         "final_score": f"{int(data.get('ct_score') or 0)}-{int(data.get('t_score') or 0)}",
         "winner": str(data.get("winner_side") or "").upper(),
-        "date": data.get("played_at") or "",
+        "date": played_at,
         "duration_seconds": float(data.get("duration_ms") or 0) / 1000,
         "tick_rate": data.get("tick_rate_hz", 0),
         "total_rounds": data.get("round_count", 0),
@@ -28,10 +32,6 @@ def project_player_summary(match: CanonicalMatch) -> dict[str, Any]:
         if isinstance(metrics, Mapping):
             players.append(thaw_json(metrics))
     return {"match_id": match.match_id, "players": players}
-
-
-def project_quality_report(match: CanonicalMatch) -> dict[str, Any]:
-    return thaw_json(match.quality_report())
 
 
 def project_economy(match: CanonicalMatch) -> list[dict[str, Any]]:

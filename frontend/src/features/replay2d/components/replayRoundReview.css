@@ -1,0 +1,78 @@
+.rr-review {
+  --rr-accent: #65d8ff;
+  --rr-muted: #a4b8ce;
+  --rr-border: #233344;
+  color: #eef5ff;
+  background: #070b11;
+  font: 14px/1.35 "Segoe UI", system-ui, sans-serif;
+  max-width: 1920px;
+  margin: auto;
+  padding: 0 16px 10px;
+}
+.rr-review *, .rr-review *::before, .rr-review *::after { box-sizing: border-box }
+.rr-head, .rr-marks, .rr-actions, .rr-note { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
+.rr-head { min-height: 48px; gap: 16px; padding: 6px 0 }
+.rr-head h1 { font-size: 19px; margin: 0; letter-spacing: -.03em }
+.rr-player { font-weight: 650; color: #ffbf5b }
+.rr-view, .rr-actions small { color: var(--rr-muted); font-size: 12px }
+.rr-time { margin-left: auto; font-size: 20px; font-variant-numeric: tabular-nums }
+.rr-marks { padding: 0 0 10px }
+.rr-review :is(.rr-notes, .rr-marks) button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 7px 12px; min-height: 34px; color: inherit; background: #101926;
+  border: 1px solid var(--rr-border); border-radius: 6px; cursor: pointer; font: 600 13px "Segoe UI", sans-serif;
+}
+.rr-marks b { font-variant-numeric: tabular-nums; color: var(--rr-muted) }
+.rr-review .rr-marks .rr-play { background: var(--rr-accent); border-color: var(--rr-accent); color: #042134 }
+.rr-review :is(.rr-notes, .rr-marks) button:is([aria-current], :hover):enabled {
+  background: #112e40; border-color: var(--rr-accent); color: var(--rr-accent);
+}
+.rr-review :is(.rr-notes, .rr-marks) :focus-visible { outline: 2px solid #fff; outline-offset: 2px }
+.rr-review .rr-notes button:disabled { opacity: .48; cursor: default }
+.rr-notes { padding-top: 9px }
+.rr-note { margin: 8px 0 }
+.rr-notes textarea { flex: 1; width: 100%; min-width: 184px; background: #0c1522; color: inherit;
+  font: inherit; border: 1px solid var(--rr-border); padding: 8px; border-radius: 6px }
+.rr-review .r2-shell:not(.fullscreen) { height: max(575px, calc(100dvh - 147px)) }
+.rr-review .r2-team-block { grid-template-rows: 40px auto }
+.rr-review .r2-empty-roster { padding: 14px 10px; font-size: 12px; color: var(--rr-muted) }
+.rr-review .r2-player-list { grid-template-rows: none; grid-auto-rows: 58px }
+.rr-review .r2-player-row:has(.r2-player-equipment) { grid-template-columns: 42px minmax(0, 1fr) 132px }
+.rr-review .r2-player-identity { gap: 1px; line-height: 1.16 }
+.rr-review .r2-player-identity .r2-player-place { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11px }
+.rr-review .r2-clock-readout span { font-size: 10px }
+.rr-review .r2-toolbar { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) }
+.rr-review .r2-layer-popover { width: 200px }
+.rr-review .r2-layer-popover label { font-size: 12px }
+.rr-review .r2-perspective-bar { gap: 4px 12px; padding: 6px 12px }
+.rr-review .r2-perspective-bar .r2-information:not([open]) { flex: 0 0 auto }
+.rr-review .r2-tool-group[aria-label="Herramientas de anotación"] { display: none }
+.rr-review .r2-round-switcher button:disabled { display: none }
+.rr-review .r2-perspective-bar select { max-width: 100% }
+.rr-review .r2-perspective-bar details { max-width: 100%; overflow-wrap: anywhere }
+@media (max-width: 850px) {
+  .rr-review { padding-inline: 8px }
+  .rr-head { gap: 6px 12px }
+  .rr-view { flex-basis: 100%; order: 4 }
+  .rr-marks { gap: 6px }
+  .rr-review .rr-marks button { padding: 8px; font-size: 12px }
+  .rr-review .r2-perspective-bar label { flex-wrap: wrap; gap: 4px }
+  .rr-review .r2-perspective-bar span { font-size: 11px }
+  .rr-review .r2-perspective-bar .r2-information:not([open]) { flex: 1 1 200px }
+}
+@media (max-width: 700px) {
+  .rr-review .r2-roster { display: none }
+  .rr-review .r2-main { grid-template-columns: minmax(0, 1fr) }
+  .rr-review .r2-header { grid-template-columns: auto 0 minmax(0, 1fr) }
+  .rr-review .r2-round-switcher { min-width: 0 }
+  .rr-review .r2-round-state { gap: 6px }
+  .rr-review .r2-perspective-bar { max-height: 148px; overflow-y: auto }
+  .rr-review .r2-perspective-bar label { font-size: 0 }
+  .rr-review .r2-perspective-bar select { font-size: 12px }
+  .rr-review .r2-shell:not(.fullscreen) { height: max(615px, 80dvh) }
+  .rr-review .r2-clock-readout, .rr-review .r2-transport button:disabled { display: none }
+  .rr-review .r2-toolbar { grid-template-columns: 1fr auto; padding: 2px 4px; gap: 2px }
+  .rr-review .r2-transport, .rr-review .r2-analysis-tools { gap: 0 }
+  .rr-review .r2-toolbar button { min-width: 33px; width: 33px; padding: 0 }
+  .rr-review .r2-toolbar select { min-width: 0; width: 53px; padding: 0 }
+}

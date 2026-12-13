@@ -1,6 +1,6 @@
 # Evaluar entrada y apoyo en Mirage
 
-Rúbrica documental v0.1, 17 de septiembre de 2026. Propuesta del agente basada en las [respuestas Q1 y sus aclaraciones](../evidence/AI_COACH_Q1_EXPERT_RESPONSES_2026-09-17.json), aplicada de forma documental a [F01-K1 v0.2](AI_COACH_F01_K1_REVIEW_v0.2.md). No es un detector implementado, una nueva versión de contrato ni una evaluación táctica independiente.
+Rúbrica documental v0.1, 17 de septiembre de 2026. Propuesta del agente basada en las [respuestas Q1 y sus aclaraciones](../evidence/AI_COACH_Q1_EXPERT_RESPONSES_2026-09-17.json), aplicada de forma documental a [F01-K1 v0.2](../archive/ai-coach/AI_COACH_F01_K1_REVIEW_v0.2.md). No es un detector implementado, una nueva versión de contrato ni una evaluación táctica independiente.
 
 El [plan canónico](../AI_COACH_IMPLEMENTATION_PLAN.md) fija estado y siguiente acción. Esta rúbrica desarrolla el [diseño colectivo ICT-D1](AI_COACH_COLLECTIVE_TACTICAL_INTERPRETATION_DESIGN.md) y respeta la [definición de producto](../AI_COACH_PRODUCT_DEFINITION.md), el [contrato de capacidades](../AI_COACH_CAPABILITY_AND_DATA_CONTRACT.md) y las [dependencias C0](AI_COACH_SUPPORT_C0_DEPENDENCIES.md).
 
@@ -105,7 +105,7 @@ No hay suma de puntos ni una nota global que convierta varias señales débiles 
 
 ## 4. Aplicación documental a F01-K1
 
-Fuentes: [ficha presentada](AI_COACH_F01_K1_REVIEW_v0.2.md), [evidencia de preparación](../evidence/AI_COACH_F01_K1_REVIEW_PREPARATION_2026-09-17.json) y [lectura literal del experto](../evidence/AI_COACH_F01_K1_EXPERT_REVIEW_2026-09-17.json). Se reutilizan las comprobaciones retenidas; no se vuelve a extraer la demo ni se reconstruye K2.
+Fuentes: [ficha presentada](../archive/ai-coach/AI_COACH_F01_K1_REVIEW_v0.2.md), [evidencia de preparación](../evidence/AI_COACH_F01_K1_REVIEW_PREPARATION_2026-09-17.json) y [lectura literal del experto](../evidence/AI_COACH_F01_K1_EXPERT_REVIEW_2026-09-17.json). Se reutilizan las comprobaciones retenidas; no se vuelve a extraer la demo ni se reconstruye K2.
 
 **Mirage, primera ronda, T, 0–0 y 5v5. Corte tick 8524, frame 8542, secuencia 1389, instancia 2, época 0. Quedan 103 segundos y han transcurrido 12 desde el fin de freeze.** La perspectiva es descripción retrospectiva del equipo propio; no acredita todo el conocimiento individual.
 
@@ -163,7 +163,7 @@ Para ejecutar V06/V07 no se fabricará una simulación física presentada como v
 2. Seleccionar oportunidades sin filtrar sólo por muerte, resultado o confirmación de hipótesis. Incluir claridad, ambigüedad, contradicción y carencias reales; conservar una parte no seleccionada por el desacuerdo del sistema. Ningún muestreo o adquisición se ejecuta en esta entrega.
 3. Presentar al revisor prefijo, perspectiva, acción y alternativas que hayan pasado comprobación física. Recoger interpretación propia, razones, preferencia/equivalencia/abstención y confianza; conservar desacuerdos y adjudicación sin borrar votos.
 4. Medir por separado fidelidad factual, atribuciones sin soporte, fuga temporal, consistencia de actualización, calidad de decisión/ejecución y abstenciones con su motivo. Informar cobertura por oportunidad y resultados agrupados por partida. Para varias lecturas defendibles, no imponer una sola etiqueta «correcta».
-5. Los porcentajes necesitan denominador, oportunidades comparables, soporte efectivo e incertidumbre. Se aplican íntegros los mínimos y gates del [plan](../AI_COACH_IMPLEMENTATION_PLAN.md#7-condiciones-de-avance-y-calidad); esta rúbrica no los sustituye ni alcanza. Una frecuencia mayor no prueba por sí sola que cambiar una acción cause una mejora.
+5. Los porcentajes necesitan denominador, oportunidades comparables, soporte efectivo e incertidumbre. Se aplican íntegros los mínimos y gates del [protocolo de evaluación](AI_COACH_TECHNICAL_EVALUATION_PROTOCOL.md#mínimos-de-promoción); esta rúbrica no los sustituye ni alcanza. Una frecuencia mayor no prueba por sí sola que cambiar una acción cause una mejora.
 
 ## 6. Explicación y misión: formato preparado
 

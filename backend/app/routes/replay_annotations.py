@@ -95,7 +95,7 @@ async def get_replay_annotations(
     user: SteamUser = Depends(require_steam_user),
 ) -> list[dict]:
     safe_match_id = _match_id(match_id)
-    require_match_access(safe_match_id, user, EXPORTS_PATH)
+    await require_match_access(safe_match_id, user, EXPORTS_PATH)
     return await _storage_call(load_annotations, user.steam_id, safe_match_id)
 
 
@@ -109,7 +109,7 @@ async def create_replay_annotation(
 ) -> dict:
     steam_id = user.steam_id
     safe_match_id = _match_id(match_id)
-    require_match_access(safe_match_id, user, EXPORTS_PATH)
+    await require_match_access(safe_match_id, user, EXPORTS_PATH)
     annotation = _model_dict(payload)
     _validate_range(annotation)
     now = datetime.now(timezone.utc).isoformat()
@@ -130,7 +130,7 @@ async def update_replay_annotation(
 ) -> dict:
     steam_id = user.steam_id
     safe_match_id = _match_id(match_id)
-    require_match_access(safe_match_id, user, EXPORTS_PATH)
+    await require_match_access(safe_match_id, user, EXPORTS_PATH)
     updated = {}
 
     def update(annotations):
@@ -157,7 +157,7 @@ async def delete_replay_annotation(
 ) -> Response:
     steam_id = user.steam_id
     safe_match_id = _match_id(match_id)
-    require_match_access(safe_match_id, user, EXPORTS_PATH)
+    await require_match_access(safe_match_id, user, EXPORTS_PATH)
 
     def remove(annotations):
         remaining = [item for item in annotations if item.get("id") != annotation_id]

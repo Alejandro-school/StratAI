@@ -15,6 +15,43 @@ function fixture() {
 }
 const project = round => createReplayInformationProjector(round, 'T');
 
+describe('complete admitted visual history', () => {
+  it('retains superseded observations without making their positions current', () => {
+    const round=fixture();
+    round.calculated_vision.samples=[sample(104,[contact()]),sample(108,[contact('1',150)]),sample(112,[contact('1',200)])];
+    const current=project(round)(112);
+    const full=createReplayInformationProjector(round,'T',[],'calculated',{completeHistory:true})(112);
+    expect(current.observations).toHaveLength(1);
+    expect(full.observations.map(o=>o.observation_tick)).toEqual([104,108,112]);
+    expect(full.contacts).toEqual(current.contacts);
+    expect(full.by_player[0].observation_ids).toHaveLength(3);
+    const prefix=structuredClone(round);prefix.calculated_vision.samples=prefix.calculated_vision.samples.filter(s=>s.tick<=108);
+    expect(createReplayInformationProjector(round,'T',[],'calculated',{completeHistory:true})(108))
+      .toEqual(createReplayInformationProjector(prefix,'T',[],'calculated',{completeHistory:true})(108));
+    expect(JSON.stringify(full)).not.toContain('AWP');
+  });
+  it('versions complete team history explicitly and preserves the default projection', () => {
+    const round=fixture();round.frames.forEach(f=>{
+      f.players.forEach(p=>Object.assign(p,{x:0,y:0,z:0,health:p.alive?100:0}));
+      f.round_context={schema_id:'stratai.replay_round_context@2',phase:'unknown',round:1,
+        tick:f.tick,availability_tick:f.tick,freeze_end_tick:100,end_tick:null,clock_status:'unavailable',pause_state:'unknown',clock_evidence:{}};
+    });
+    round.event_context={schema_id:'stratai.replay_events@1',events:[]};
+    const identity={map_name:'de_mirage',tick_rate:64};
+    const options={information:true,utilityInformation:true,soundInformation:true,availableKnowledge:true};
+    const normal=createTeamReplayProjector(round,'T',null,identity,'calculated',options)(112);
+    const complete=createTeamReplayProjector(round,'T',null,identity,'calculated',{...options,completeHistory:true})(112);
+    expect(normal.schema_id).toBe('stratai.team_replay_projection@13');
+    expect(complete.schema_id).toBe('stratai.team_replay_projection@14');
+    expect(complete.history_policy).toBe('all_admitted_observations');
+    expect(complete.frame).toEqual(normal.frame);
+    const first=createTeamReplayProjector(round,'T',null,identity,'calculated',options)(100);
+    expect(complete.frames[0].round_context).toEqual(first.frame.round_context);
+    expect(complete.frames[0].bomb).toEqual(first.frame.bomb);
+    expect(createTeamReplayProjector(round,'T',null,identity,'calculated',{...options,completeHistory:false})(112)).toEqual(normal);
+  });
+});
+
 describe('available information with possible immediate team communication', () => {
   it('records the living observer and present possible recipients, including dead teammates, without private resources', () => {
     const info = project(fixture())(104);

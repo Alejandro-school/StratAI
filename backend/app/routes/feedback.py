@@ -2,7 +2,6 @@
 # Feedback submission and history endpoints with SQLite persistence.
 
 import os
-import time
 import aiosqlite
 from datetime import datetime, timezone
 from typing import Any

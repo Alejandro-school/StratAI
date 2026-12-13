@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -48,7 +49,7 @@ def _extract_ct_t_score(metadata: dict[str, Any] | None) -> tuple[int, int]:
     return 0, 0
 
 
-def _iter_player_matches(steam_id: str) -> list[dict[str, Any]]:
+def _iter_player_matches(steam_id: str, imported_match_ids: frozenset[str] | Mapping[str, str]) -> list[dict[str, Any]]:
     return [
         {
             "match_id": match.match_id,
@@ -57,7 +58,7 @@ def _iter_player_matches(steam_id: str) -> list[dict[str, Any]]:
             "total_rounds": match.total_rounds,
             "match_dir": str(match.export.directory),
         }
-        for match in list_player_matches(str(steam_id), EXPORTS_PATH)
+        for match in list_player_matches(str(steam_id), EXPORTS_PATH, imported_match_ids)
     ]
 
 
@@ -69,10 +70,11 @@ def _weighted_average(total: float, weight: float) -> float:
 
 def build_performance_overview(
     steam_id: str,
+    imported_match_ids: frozenset[str] | Mapping[str, str],
     map_name: str | None = None,
     limit: int | None = None,
 ) -> dict[str, Any]:
-    all_player_matches = _iter_player_matches(steam_id)
+    all_player_matches = _iter_player_matches(steam_id, imported_match_ids)
     normalized_map_name = str(map_name or "").strip().lower()
     if normalized_map_name:
         all_player_matches = [

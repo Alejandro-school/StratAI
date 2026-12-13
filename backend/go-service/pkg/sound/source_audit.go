@@ -5,6 +5,7 @@ package sound
 
 import (
 	"crypto/sha256"
+	"cs2-demo-service/internal/buildinfo"
 	"encoding/hex"
 	"math"
 	"slices"
@@ -55,7 +56,7 @@ type SourceAudit struct {
 }
 
 func NewSourceAudit() *SourceAudit {
-	a := &SourceAudit{SchemaID: SourceAuditSchema, Dependency: "demoinfocs-golang/v5@v5.2.0",
+	a := &SourceAudit{SchemaID: SourceAuditSchema, Dependency: "demoinfocs-golang/v5@" + buildinfo.DemoinfocsVersion,
 		ReceptionStatus: "unavailable", Counts: map[string]int{}, Packets: map[string]int{},
 		Actions: map[string]int{}, RawEvents: map[string]int{}, ResolvedEvents: map[string]int{},
 		ResolvedSoundKeys: map[string][]string{}, Descriptors: map[string][]string{}, Signals: []Signal{}}

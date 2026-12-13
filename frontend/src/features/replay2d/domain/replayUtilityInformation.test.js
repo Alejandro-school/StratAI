@@ -16,6 +16,16 @@ const fixture = observations => ({round: 1, start_tick: 100, frames: [100, 420, 
 const project = (round, rate = 64) => createReplayUtilityInformationProjector(round, 'T', rate);
 
 describe('causal visual utility and expert launcher estimates', () => {
+  it('keeps all admitted utility samples without changing current objects or inventing intermediate positions',()=>{
+    const round=fixture([row(1,100,'he','projectile'),row(1,104,'he','projectile'),row(1,108,'he','projectile')]);
+    const normal=project(round)(108);
+    const complete=createReplayUtilityInformationProjector(round,'T',64,{completeHistory:true})(108);
+    expect(normal.observations).toHaveLength(2);expect(complete.observations).toHaveLength(3);
+    expect(complete.objects).toEqual(normal.objects);expect(complete.segments).toEqual(normal.segments);
+    expect(complete.observations.map(o=>o.observation_tick)).toEqual([100,104,108]);
+    expect(complete.observations[0].recipients[1].reception).toBe('possible');
+    expect(createReplayUtilityInformationProjector(round,'T',64,{completeHistory:true})(103).observations).toHaveLength(1);
+  });
   it('accepts five seconds inclusively, deduplicates observers and labels count, side and location separately', () => {
     const round = fixture([row(1,100), row(1,100,'he','launch','2'), row(2,260), row(3,420)]);
     round.frames.forEach(f=>{f.players[1].alive=true;});

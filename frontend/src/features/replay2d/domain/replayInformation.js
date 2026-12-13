@@ -11,7 +11,7 @@ const order = (a, b) => a.localeCompare(b, 'en', { numeric: true });
 
 // Recipients are eligible under the agreed immediate communication simulation.
 // This never proves hearing, attention, memory, or actual voice communication.
-export function createReplayInformationProjector(round, side, confirmedContacts = [], contactPolicy = 'calculated') {
+export function createReplayInformationProjector(round, side, confirmedContacts = [], contactPolicy = 'calculated', options = {}) {
   const start = round.start_tick, frames = [...(round.frames || [])].filter(f => f.tick >= start).sort((a, b) => a.tick - b.tick);
   const deaths = (round.events || []).filter(e => e.type === 'kill' && e.tick >= start);
   const alive = (who, tick) => !deaths.some(e => id(e.victim_id) === who && e.tick <= tick);
@@ -96,6 +96,7 @@ export function createReplayInformationProjector(round, side, confirmedContacts 
     const playerIds = [...known.keys()].sort(order);
     const by_player = playerIds.map(player_id => {
       const received = prefix.filter(o => o.recipients.some(r => r.player_id === player_id));
+      if (options.completeHistory === true) return { player_id, observation_ids: received.map(o => o.id).sort(order) };
       // A newer possible message must not erase a previous direct observation:
       // actual receipt is unconfirmed, so keep the last report of each channel.
       const direct = group(received.filter(o => o.observer_id === player_id)).flat();
@@ -112,6 +113,6 @@ export function createReplayInformationProjector(round, side, confirmedContacts 
       own_team_state_scope: 'collective_demo_overview_not_individual_knowledge',
       enemy_identity_scope: 'opaque_demo_tracking_not_recognized_person',
       known_team_players: playerIds.map(who => known.get(who)),
-      observations: prefix.filter(o => kept.has(o.id)), contacts, by_player };
+      observations: options.completeHistory === true ? prefix : prefix.filter(o => kept.has(o.id)), contacts, by_player };
   };
 }

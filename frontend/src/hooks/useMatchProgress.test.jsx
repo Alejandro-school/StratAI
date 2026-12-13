@@ -34,9 +34,9 @@ describe('Live demo progress', () => {
     const { result, stream } = setup();
     stream.emit('pipeline', { job_id: 'a', stage: 'completed' });
     stream.emit('pipeline', { job_id: 'a', stage: 'completed' });
-    expect(result.current.completedCount).toBe(1);
+    expect(result.current.historyRevision).toBe(1);
     stream.emit('snapshot', { jobs: [{ job_id: 'a', stage: 'completed' }, { job_id: 'b', stage: 'completed' }] });
-    expect(result.current.completedCount).toBe(2);
+    expect(result.current.historyRevision).toBe(2);
   });
 
   it('finishes discovery without leaving a permanent processing indicator', () => {
@@ -44,6 +44,18 @@ describe('Live demo progress', () => {
     stream.emit('pipeline', { job_id: 'discovery-1', stage: 'discovery' });
     stream.emit('pipeline', { job_id: 'discovery-1', stage: 'discovery_completed' });
     expect(result.current.isProcessing).toBe(false);
+  });
+
+  it('refreshes for restored analyses and deduplicates replayed discovery and completion events', () => {
+    const { result, stream } = setup();
+    const restored = { job_id: 'a', stage: 'discovery_completed', discovered: 0, restored: 11 };
+    const processed = { job_id: 'a', stage: 'completed' };
+    stream.emit('pipeline', restored);
+    expect(result.current.historyRevision).toBe(1);
+    stream.emit('snapshot', { jobs: [restored, processed] });
+    expect(result.current.historyRevision).toBe(2);
+    stream.emit('pipeline', processed);
+    expect(result.current.historyRevision).toBe(2);
   });
 
   it('closes the stream on unmount', () => {

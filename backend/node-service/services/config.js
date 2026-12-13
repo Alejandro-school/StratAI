@@ -109,7 +109,7 @@ module.exports = {
   // Timeouts para peticiones HTTP (en milisegundos)
   http: {
     timeout: 30000,
-    goTimeout: 600000, // 10 min para Go (raycasting)
+    goTimeout: 20 * 60 * 1000, // Incluye parsing, exportación y validación del bundle.
   },
 
   // Pool de bots Steam (Fase 4)

@@ -4,7 +4,7 @@ Aplicación React que presenta el historial de partidas, el análisis de rendimi
 
 ## Desarrollo local
 
-Requiere Node.js 20.19 o posterior.
+Usa la versión de Node.js fijada en [`.nvmrc`](../.nvmrc) y la [preparación local del proyecto](../README.md#preparación-local).
 
 ```powershell
 npm ci
@@ -19,7 +19,7 @@ La aplicación se abre en `http://localhost:3000`. Para ejecutar todo StratAI, u
 ```text
 src/
   auth/          Autenticación y protección de rutas
-  components/    Componentes existentes agrupados por área
+  components/    Layout, errores y feedback compartidos
   features/      Módulos autocontenidos organizados por dominio
   hooks/         Hooks transversales todavía no migrados a una feature
   pages/         Puntos de entrada de las rutas
@@ -41,6 +41,16 @@ features/<feature>/
 ```
 
 Evita añadir nueva lógica de dominio a `utils/`. Colócala en la feature propietaria; reserva los módulos compartidos para código realmente transversal.
+
+`features/coach/` reúne el dashboard, tarjetas, análisis, hooks y estilos del
+coach de interfaz. `features/tactical-map/` reúne componentes, contexto, dominio,
+API y estilos del mapa táctico. Sus pruebas se mantienen junto al código.
+Las páginas de `pages/` son las entradas de navegación y conservan sus URLs.
+Los replays y herramientas de revisión siguen en `features/replay2d/`.
+
+Capturas e informes históricos se consultan desde `output/` y `outputs/`, fuera
+de las fuentes y de las búsquedas habituales. El [mapa del repositorio](../docs/repository-structure.md)
+explica cómo localizar esa evidencia.
 
 ## Archivos principales
 
@@ -97,4 +107,4 @@ npm run preview
 - Pruebas: junto al archivo probado con sufijo `.test.jsx` o `.test.js`.
 - Mantén estable la URL pública aunque cambie el nombre interno de una página.
 
-Última revisión: 26 de julio de 2026.
+Última revisión: 16 de noviembre de 2026.

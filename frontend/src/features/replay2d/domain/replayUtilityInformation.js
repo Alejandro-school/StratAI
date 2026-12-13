@@ -42,7 +42,7 @@ export function estimateUtilityLaunchers(rows, tickRate) {
   return result;
 }
 
-export function createReplayUtilityInformationProjector(round, side, tickRate) {
+export function createReplayUtilityInformationProjector(round, side, tickRate, options = {}) {
   const start=round.start_tick, frames=[...(round.frames||[])].filter(f=>f.tick>=start).sort((a,b)=>a.tick-b.tick);
   const ownAt=tick=>(latest(frames,tick)?.players||[]).filter(p=>p.team===side);
   const deaths=(round.events||[]).filter(e=>e.type==='kill'&&e.tick>=start);
@@ -105,6 +105,7 @@ export function createReplayUtilityInformationProjector(round, side, tickRate) {
     const known=new Set(frames.filter(f=>f.tick<=tick).flatMap(f=>f.players.filter(p=>p.team===side).map(p=>String(p.steam_id))));
     const by_player=[...known].sort(order).map(player_id=>{
       const received=prefix.filter(o=>o.recipients.some(r=>r.player_id===player_id));
+      if(options.completeHistory===true)return {player_id,observation_ids:received.map(o=>o.id).sort(order)};
       const last=[...group(received.filter(o=>o.observer_id===player_id)),...group(received.filter(o=>o.observer_id!==player_id))].flat();
       const retained=[...last,...received.filter(o=>o.kind==='launch')];
       retained.forEach(o=>kept.add(o.id));
@@ -125,6 +126,6 @@ export function createReplayUtilityInformationProjector(round, side, tickRate) {
     return structuredClone({schema_id:UTILITY_INFORMATION_SCHEMA,side,round_start_tick:start,
       communication_model:'immediate_simulated_possible_reception',reception_status:'possible_not_confirmed',
       source_status:validSource?'estimated_source_supplied':'unavailable',
-      observations:prefix.filter(o=>kept.has(o.id)),objects,segments,by_player,launcher_estimates:estimateUtilityLaunchers(prefix,tickRate)});
+      observations:options.completeHistory===true?prefix:prefix.filter(o=>kept.has(o.id)),objects,segments,by_player,launcher_estimates:estimateUtilityLaunchers(prefix,tickRate)});
   };
 }

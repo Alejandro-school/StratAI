@@ -102,8 +102,7 @@ La precisión de la visión sigue estimada; no hay fuente de voz que demuestre
 comunicación real. Granadas y sonido conservan sus fases posteriores y no se
 añaden inferencias de origen, identidad o audibilidad en esta fase.
 
-Tras recibir el encuadre: registrar el literal y los criterios en las filas
-pertinentes de una versión nueva del Excel, conservando v43, IDs y anotaciones.
+Conservar el literal experto, su perspectiva y la evidencia de replay correspondiente.
 Implementar por tramos: registro causal, proyecciones, integración mapa/entrada
 y guardas de salida. Probar pérdida/reobservación, muerte, reinicio, búsqueda
 hacia atrás, contactos simultáneos y diferencias entre información individual y

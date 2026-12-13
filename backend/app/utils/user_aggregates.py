@@ -26,6 +26,7 @@ from ..matches.match_web_projection import (
     project_match_metadata,
     project_player_summary,
 )
+from ..matches.player_match_catalog import PlayerMatch
 
 # Base path for user data (relative to this file's location)
 BASE_DATA_PATH = Path(__file__).parent.parent.parent / "data"
@@ -91,6 +92,10 @@ def build_user_map_source_signature(steam_id: str, map_name: str) -> dict:
             match_export.manifest_mtime_ns(),
         )
 
+    return _source_signature(match_ids, latest_source_mtime_ns)
+
+
+def _source_signature(match_ids: list[str], latest_source_mtime_ns: int) -> dict:
     sorted_match_ids = sorted(match_ids)
     match_ids_sha256 = hashlib.sha256(
         "\n".join(sorted_match_ids).encode("utf-8")
@@ -100,6 +105,24 @@ def build_user_map_source_signature(steam_id: str, map_name: str) -> dict:
         "latest_source_mtime_ns": latest_source_mtime_ns,
         "match_ids_sha256": match_ids_sha256,
     }
+
+
+def load_imported_map_data(
+    steam_id: str, map_name: str, matches: tuple[PlayerMatch, ...],
+) -> dict | None:
+    """Reuse a saved aggregate only when it describes exactly the visible map matches."""
+    if not matches:
+        return None
+    data = load_user_map_data(steam_id, map_name)
+    if not isinstance(data, dict) or data.get("schema_version") != USER_MAP_SCHEMA_VERSION:
+        return None
+    signature = _source_signature(
+        [match.match_id for match in matches],
+        max(match.export.manifest_mtime_ns() for match in matches),
+    )
+    if data.get("matches_analyzed") == len(matches) and data.get("source_snapshot") == signature:
+        return data
+    return None
 
 
 def attach_user_map_source_snapshot(
@@ -177,26 +200,6 @@ def get_user_match_history_path(steam_id: str) -> Path:
 # =============================================================================
 # AGGREGATE FILE OPERATIONS
 # =============================================================================
-
-def load_user_aggregate(steam_id: str) -> Optional[dict]:
-    """
-    Load user's global aggregate data.
-    
-    Returns:
-        Dict with aggregate data, or None if file doesn't exist
-    """
-    path = get_user_aggregate_path(steam_id)
-    
-    if not path.exists():
-        return None
-    
-    try:
-        with open(path, 'r', encoding='utf-8') as f:
-            return json.load(f)
-    except Exception as e:
-        logging.error(f"[user_aggregates] Error loading aggregate for {steam_id}: {e}")
-        return None
-
 
 def save_user_aggregate(steam_id: str, data: dict) -> bool:
     """
@@ -441,43 +444,7 @@ def create_empty_map_aggregate(map_name: str) -> dict:
 # UTILITY FUNCTIONS
 # =============================================================================
 
-def user_has_aggregates(steam_id: str) -> bool:
-    """Check if user has pre-calculated aggregate files."""
-    aggregate_path = get_user_aggregate_path(steam_id)
-    return aggregate_path.exists()
-
-
 def user_has_map_data(steam_id: str, map_name: str) -> bool:
     """Check if user has pre-calculated data for a specific map."""
     map_path = get_user_map_path(steam_id, map_name)
     return map_path.exists()
-
-
-def get_all_user_steam_ids() -> list:
-    """Get list of all Steam IDs that have aggregate data."""
-    if not USERS_PATH.exists():
-        return []
-    
-    return [
-        d.name for d in USERS_PATH.iterdir()
-        if d.is_dir() and d.name.isdigit()
-    ]
-
-
-def delete_user_aggregates(steam_id: str) -> bool:
-    """
-    Delete all aggregate data for a user.
-    Useful for forcing regeneration.
-    """
-    import shutil
-    user_dir = USERS_PATH / str(steam_id)
-    
-    if not user_dir.exists():
-        return True
-    
-    try:
-        shutil.rmtree(user_dir)
-        return True
-    except Exception as e:
-        logging.error(f"[user_aggregates] Error deleting aggregates for {steam_id}: {e}")
-        return False

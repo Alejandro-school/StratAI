@@ -62,7 +62,7 @@ El historial entre rondas se incluirá sólo donde exista material previo acredi
 5. Versiones @5/@9 y suplementos explícitos; ninguna respuesta humana ni predicción en la entrada factual.
 6. Pruebas pertinentes por los scripts públicos. Si cambia parsing, exportador, hechos derivados, schema o contrato runtime, exactamente una demo aprobada después de las pruebas, en TEMP nuevo/aislado, con semántica, disponibilidad, procedencia, recomputación e inventario retenido. Repetir esa misma demo ante fallo.
 
-Primero cerrar/documentar CS2 y después presentar CS3: comparar maneras de interpretar con las mismas entradas y criterios. El especialista semántico, proveedor/modelo, presupuesto y evaluación independiente conservan su revisión/gates propios. La aprobación de CS2 no autoriza entrenamiento, adquisición, publicación, promoción ni reprocess 44/44.
+En el recorrido del 05/10 se acordó cerrar/documentar CS2 y después presentar CS3 para comparar maneras de interpretar con las mismas entradas y criterios. Ese orden es histórico, no la siguiente ejecución actual. El especialista semántico, proveedor/modelo, presupuesto y evaluación independiente conservan su revisión/gates propios. La aprobación de CS2 no autoriza entrenamiento, adquisición, publicación, promoción ni reprocess 44/44.
 
 ## Entrega funcional y límites comprobados — 05/10/2026
 
@@ -70,4 +70,4 @@ Implementados adaptador, schema, consultas causales, materializador y lector/val
 
 132 pruebas y lint correctos. Una demo aprobada distinta en TEMP nuevo, con repetición de la misma tras retirar validaciones redundantes, ocho ventanas T/CT y contraste independiente. Siete regresiones completas conservan los criterios E03/E06/E17/E24/E13/E25/E30. El nombre nativo positivo se prueba como suplemento posterior separado; el smoke de la entrada original no añade esa capa. [Resultado, comandos, inventarios y límites](../../outputs/stratai-common-context-20261005/RESULTADO.md).
 
-El historial entre rondas permanece no suministrado. CS2 no acredita interpretación de patrones T ni buena/mala defensa CT. Fuente retrospectiva de eventos tampoco prueba percepción. No se entrena ni conecta un modelo general. El siguiente paso del plan es la [revisión experta CS3](../AI_COACH_CONTEXT_COMPARISON_REVIEW.md).
+El historial entre rondas permanece no suministrado. CS2 no acredita interpretación de patrones T ni buena/mala defensa CT. Fuente retrospectiva de eventos tampoco prueba percepción. Aquel cierre CS2 no entrenó ni conectó un modelo general. Su continuación fue la [revisión experta CS3](../AI_COACH_CONTEXT_COMPARISON_REVIEW.md); el siguiente trabajo actual se consulta exclusivamente en el plan.

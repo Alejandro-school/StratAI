@@ -70,13 +70,15 @@ for (const [previous, current] of Object.entries(locations.moves)) {
   if (!linked.has(destination)) errors.push(`Relocated document has no incoming Markdown link: ${current}`);
 }
 
-const prompts = (await readdir(path.join(root, 'docs/prompts'))).filter(name => name.endsWith('.md'));
-if (prompts.length !== 1) errors.push(`Expected one active Markdown prompt; found ${prompts.length}`);
+const docsIndex = await readFile(path.join(root, 'docs/README.md'), 'utf8');
+if (!/\]\(AI_COACH_IMPLEMENTATION_PLAN\.md\)/.test(docsIndex)) {
+  errors.push('docs/README.md must link to the current implementation plan.');
+}
 
 if (errors.length) {
   for (const error of errors) console.error(error);
   process.exitCode = 1;
 } else {
-  console.log(`Documentation OK: ${files.length} Markdown files, ${localLinks} local links, ${Object.keys(locations.moves).length} relocations, one active prompt.`);
+  console.log(`Documentation OK: ${files.length} Markdown files, ${localLinks} local links, ${Object.keys(locations.moves).length} relocations.`);
   console.log('Scope: docs/ and maintained entry guides. External URLs, heading anchors and retained historical artifacts are not validated.');
 }

@@ -1,5 +1,3 @@
-export const MAX_WEEKLY_POINTS = 1000;
-
 const clamp = (value, min = 0, max = 1) => Math.min(max, Math.max(min, value));
 
 export const getMissionProgress = (mission) => {

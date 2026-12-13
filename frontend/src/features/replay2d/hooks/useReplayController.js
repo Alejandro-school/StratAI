@@ -32,13 +32,15 @@ function urlState() {
 export function useReplayController({
   matchId,
   preloadedData,
+  startAtFirstFrame = false,
+  ignoreUrl = false,
   initialRound,
   externalControl,
   onAvailabilityChange,
   perspective = null,
 }) {
   const queryClient = useQueryClient();
-  const initialUrl = useRef(urlState()).current;
+  const initialUrl = useRef(ignoreUrl ? {} : urlState()).current;
   const [metadata, setMetadata] = useState(null);
   const [roundsSummary, setRoundsSummary] = useState([]);
   const [roundIndex, setRoundIndex] = useState(initialRound);
@@ -65,7 +67,7 @@ export function useReplayController({
     [roundData?.events],
   );
   const frames = roundData?.frames || [];
-  const startTick = Number(roundData?.start_tick ?? frames[0]?.tick ?? 0);
+  const startTick = Number((startAtFirstFrame ? frames[0]?.tick : null) ?? roundData?.start_tick ?? frames[0]?.tick ?? 0);
   const endTick = Number(roundData?.end_tick ?? frames.at(-1)?.tick ?? startTick);
   const tickRate = Number(metadata?.tick_rate || 64);
   const combatShots = roundData?.combat_shots;
@@ -154,7 +156,7 @@ export function useReplayController({
         if (!cancelled && data) {
           cache.current.set(cacheKey, data);
           setRoundData(data);
-          const first = data.start_tick ?? data.frames?.[0]?.tick ?? 0;
+          const first = (startAtFirstFrame ? data.frames?.[0]?.tick : null) ?? data.start_tick ?? data.frames?.[0]?.tick ?? 0;
           const last = data.end_tick ?? data.frames?.at(-1)?.tick ?? first;
           const target = pendingTick.current == null ? first : clamp(pendingTick.current, first, last);
           pendingTick.current = null;
@@ -170,7 +172,7 @@ export function useReplayController({
     }
     loadRound();
     return () => { cancelled = true; };
-  }, [actualRound, cacheScope, matchId, metadata, preloadedData, queryClient]);
+  }, [actualRound, cacheScope, matchId, metadata, preloadedData, queryClient, startAtFirstFrame]);
 
   useEffect(() => {
     onAvailabilityChange?.(Boolean(metadata));
@@ -227,6 +229,12 @@ export function useReplayController({
 
   useEffect(() => {
     if (!externalControl) return;
+    // During a round review a queued animation frame can overwrite the
+    // requested tick before React commits the pause and runs cleanup.
+    if (startAtFirstFrame && externalControl.play === false && frameRequest.current != null) {
+      cancelAnimationFrame(frameRequest.current);
+      frameRequest.current = null;
+    }
     if (Number.isFinite(externalControl.round)) {
       const index = roundsSummary.findIndex((round) => round.round === externalControl.round);
       const targetIndex = index >= 0 ? index + 1 : clamp(externalControl.round, 1, roundsSummary.length);
@@ -253,10 +261,12 @@ export function useReplayController({
     if (typeof externalControl.play === "boolean") setIsPlaying(externalControl.play);
     if (Number.isFinite(externalControl.playbackRate)) setPlaybackRate(clamp(externalControl.playbackRate, 0.25, 4));
     if (externalControl.focusPlayerId != null) setFocusPlayerId(String(externalControl.focusPlayerId));
-  }, [endTick, externalControl, frames, roundIndex, roundsSummary, setTick, startTick, tickRate]);
+  }, [endTick, externalControl, frames, roundIndex, roundsSummary, setTick, startAtFirstFrame, startTick, tickRate]);
 
   useEffect(() => {
-    if (isPlaying || isAiPlaying) return undefined;
+    // Standalone reviews open directly from disk. Changing a file URL's query
+    // with replaceState is blocked by browsers and breaks paused navigation.
+    if (ignoreUrl || isPlaying || isAiPlaying || window.location.protocol === "file:") return undefined;
     const timer = window.setTimeout(() => {
       const url = new URL(window.location.href);
       url.searchParams.set("round", String(actualRound));
@@ -266,7 +276,7 @@ export function useReplayController({
       window.history.replaceState(window.history.state, "", url);
     }, 250);
     return () => window.clearTimeout(timer);
-  }, [actualRound, focusPlayerId, isAiPlaying, isPlaying, tick]);
+  }, [ignoreUrl, actualRound, focusPlayerId, isAiPlaying, isPlaying, tick]);
 
   const seekBySeconds = useCallback((seconds) => setTick((current) => current + seconds * tickRate), [setTick, tickRate]);
   const changeRound = useCallback((nextIndex) => {

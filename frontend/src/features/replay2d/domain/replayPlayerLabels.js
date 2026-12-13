@@ -19,7 +19,9 @@ export function labelReplayFrame(frame, labels) {
   return { ...frame,
     players: (frame.players || []).map((player) => {
       const label = labels[String(player.steam_id)];
-      return label ? { ...player, name: label, display_number: Number(label.match(/\d+$/)[0]) } : player;
+      if (!label) return player;
+      const number = label.match(/\d+$/);
+      return { ...player, name: label, display_number: number ? Number(number[0]) : "★" };
     }),
     death_markers: (frame.death_markers || []).map((death) => ({ ...death, name: labels[String(death.victim_id)] || death.name })),
     ...(frame.last_seen_markers ? { last_seen_markers: frame.last_seen_markers.map(marker => ({ ...marker,

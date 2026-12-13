@@ -13,6 +13,7 @@ export const matchesApi = {
     { signal },
   ),
   discover: ({ signal } = {}) => apiClient.post('/steam/discovery', undefined, { signal }),
+  backfill: knownCode => apiClient.post('/steam/history-backfill', { known_code: knownCode }),
 };
 
 export default matchesApi;

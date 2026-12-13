@@ -1,8 +1,8 @@
 # StratAI
 
-StratAI analiza partidas de Counter-Strike 2 a partir de demos de Steam y presenta estadísticas y repeticiones 2D. El AI Coach desarrolla el ciclo de análisis, prioridades y práctica; su alcance demostrado y siguiente paso se consultan en el [plan canónico](docs/AI_COACH_IMPLEMENTATION_PLAN.md).
+StratAI desarrolla un entrenador personalizado para jugadores de CS2. La aplicación ya procesa demos de Steam y ofrece estadísticas y replay 2D. El objetivo es explicar decisiones según lo que el jugador podía saber, proponer práctica y comprobar su evolución en partidas posteriores.
 
-Si te incorporas al proyecto, empieza por la [guía de incorporación](docs/getting-started.md).
+Para empezar con el coach, lee la [definición del producto](docs/AI_COACH_PRODUCT_DEFINITION.md) y el **siguiente paso único** de la [hoja de ruta](docs/AI_COACH_IMPLEMENTATION_PLAN.md). Allí encontrarás qué preparar para la primera revisión y qué falta por demostrar. La [guía de incorporación](docs/getting-started.md) explica cómo arrancar la aplicación.
 
 ## Mapa rápido
 
@@ -100,7 +100,13 @@ validación de Steam. Puedes ejecutar la comprobación por separado con
 El usuario inicia sesión con Steam y conecta los códigos de su historial una
 vez. Se importa la partida introducida, después de validar el acceso con Steam,
 y se buscan las posteriores automáticamente. La cuenta técnica de Steam es
-interna; no hay que agregarla como amigo. Consulta el [flujo de demos](backend/README.md#acceso-al-historial-y-descarga-de-demos).
+interna y la sincronización funciona sin agregarla como amiga. Consulta el [flujo de demos](backend/README.md#acceso-al-historial-y-descarga-de-demos).
+
+En Windows de desarrollo se puede usar la sesión local de Steam para encontrar
+automáticamente un código inicial entre las últimas ocho partidas del jugador.
+StratAI recorre los códigos que Valve devuelve desde esa partida y conserva las
+importaciones confirmadas por cuenta aunque se vacíe Redis. Consulta la
+[configuración de Steam local](backend/node-service/README.md#partidas-recientes-desde-steam-local-en-windows).
 
 | Servicio | Dirección | Arranque individual |
 | --- | --- | --- |
@@ -130,7 +136,7 @@ npm run build:frontend
 npm run check:docs
 ```
 
-GitHub Actions ejecuta pruebas para React, Python, Node.js y Go, análisis de dependencias y detección de secretos. Consulta la [configuración de seguridad y despliegue](docs/operations/security-hardening-2026-10-15.md).
+GitHub Actions configura pruebas para React, backend Python, Node.js y Go, análisis de dependencias y detección de secretos. Consulta la [configuración de seguridad y despliegue](docs/operations/security-configuration.md). La cobertura específica del motor y los checks adicionales se indican en el procedimiento de desarrollo.
 
 ## Documentación por responsabilidad
 
@@ -142,9 +148,11 @@ GitHub Actions ejecuta pruebas para React, Python, Node.js y Go, análisis de de
 | Trabajar en contextos e interpretación | [Motor AI Coach](ai_coach/README.md) |
 | Consultar producto, diseño y contratos | [Índice documental](docs/README.md) |
 | Validar o publicar datos | [Operación](docs/operations/README.md) |
-| Consultar revisiones y workbooks | [Entregables](outputs/README.md), referenciados desde el plan |
+| Consultar revisiones humanas y evidencia de replay | [Entregables](outputs/README.md), referenciados desde el plan |
 
 `check:all` reúne las comprobaciones de frontend, backend Python, Node y Go. Las pruebas específicas del motor se ejecutan además según [ai_coach/README.md](ai_coach/README.md).
+
+Para continuar el AI Coach, sigue el [flujo documental](docs/README.md#flujo-para-retomar-el-proyecto) y el único siguiente trabajo del plan. La [arquitectura por especialistas](docs/ai-coach/AI_COACH_MODEL_ARCHITECTURE.md) distingue responsabilidades y aprendizaje; no acredita componentes entrenados por estar descritos.
 
 ## Problemas habituales
 
@@ -155,4 +163,4 @@ GitHub Actions ejecuta pruebas para React, Python, Node.js y Go, análisis de de
 
 Conserva los datos locales, las salidas retenidas y los cambios previos del directorio de trabajo. Las reglas de colaboración y verificación están en [AGENTS.md](AGENTS.md).
 
-Última revisión de estructura: 5 de octubre de 2026.
+Última revisión de esta guía el 3 de diciembre de 2026.

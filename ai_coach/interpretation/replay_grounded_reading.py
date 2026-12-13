@@ -104,6 +104,9 @@ def check_grounding(draft, checks, targets=None):
         if target == 'decision':
             text = draft['interpretation']['missing_information']
             expected_fields={'missing_information'}
+            if 'contextual_basis' in draft['interpretation']:
+                text += '\n' + draft['interpretation']['contextual_basis']
+                expected_fields.add('contextual_basis')
         else:
             row = draft['interpretation']['hypotheses'][int(target[1:])-1]
             text = '\n'.join(row[key] for key in ('hypothesis','limits','would_change'))
@@ -119,8 +122,11 @@ def check_grounding(draft, checks, targets=None):
                 require(assessment['evidence'], 'grounding assertion has no references')
         for dimension,assessment in check['dimensions'].items():
             if assessment['verdict']=='conditional_inference':
-                require(target!='decision' and dimension in INFERENCE_DIMENSIONS
-                        and assessment['quote']==row[dimension], 'conditional inference scope differs')
+                decision_basis = (target == 'decision' and dimension == 'contextual_basis'
+                                  and assessment['quote'] == draft['interpretation'].get('contextual_basis'))
+                hypothesis_field = (target != 'decision' and dimension in INFERENCE_DIMENSIONS
+                                    and assessment['quote'] == row[dimension])
+                require(decision_basis or hypothesis_field, 'conditional inference scope differs')
     return all(a['verdict'] in ('supported','not_asserted','conditional_inference')
                for c in checks for a in c['dimensions'].values())
 
@@ -134,7 +140,8 @@ def grounding_schema(packet):
                 'quote':{'enum':allowed_quotes}, 'evidence':evidence,
                 'reason':{'type':'string','minLength':1,'maxLength':350},
                 'verdict':{'enum':verdicts}}}
-    fields=DIMENSIONS if 'hypothesis' in card else ('missing_information',)
+    fields=(DIMENSIONS if 'hypothesis' in card else
+            ('contextual_basis','missing_information') if 'contextual_basis' in card else ('missing_information',))
     properties={}
     for field in fields:
         if field=='counterevidence' and not card[field]:
@@ -258,7 +265,7 @@ class GroundedConsultation(ContextualConsultation):
             # Both drafting and checking consume the original max_calls budget.
             remaining = self._remaining_model_calls
             try:
-                self._remaining_model_calls = max(1,remaining-1)
+                self._remaining_model_calls = max(1,remaining-getattr(self, 'draft_audit_reserve', 1))
                 schema = super().envelope_schema()
                 decisions = schema['anyOf'][0]['properties']['reading']['properties']['interpretation']['anyOf']
                 maximum = min(6,remaining-2)
@@ -306,10 +313,14 @@ class GroundedConsultation(ContextualConsultation):
         initial = self.initial()
         ids = {i for h in self._draft['interpretation']['hypotheses']
                for i in h['evidence'] + h['counterevidence']}
+        ids.update(self._draft['interpretation'].get('context_evidence', []))
         current = {f['id'] for f in initial['situation'] + initial['events']}
         target = self._targets()[len(self._audit['checks'])]
         card = ({'missing_information':self._draft['interpretation']['missing_information']} if target=='decision'
                 else deepcopy(self._draft['interpretation']['hypotheses'][int(target[1:])-1]))
+        if target == 'decision' and 'contextual_basis' in self._draft['interpretation']:
+            card.update(contextual_basis=self._draft['interpretation']['contextual_basis'],
+                        evidence=deepcopy(self._draft['interpretation']['context_evidence']))
         return {'version':VERSION, 'target_card':card,
             'current':deepcopy(initial['situation']), 'events':deepcopy(initial['events']),
             'cited_history':[deepcopy(self._fact(i,'interpretation')) for i in sorted(self._consulted-current)

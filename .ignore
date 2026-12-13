@@ -1,0 +1,7 @@
+# Default text/file discovery covers maintained source and documentation.
+# Use an explicit path with rg --no-ignore to investigate retained evidence.
+/outputs/
+/output/
+/docs/archive/
+/docs/evidence/
+/frontend/src/features/landing-world/.impeccable/review/

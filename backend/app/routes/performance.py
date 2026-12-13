@@ -3,32 +3,34 @@
 # Ruta para agregar estadísticas de rendimiento global.
 # Proyecta los resÃºmenes canÃ³nicos y genera un perfil unificado.
 
+import asyncio
 import logging
-from pathlib import Path
 
 from fastapi import APIRouter, Depends, Query
 
 from ..auth.dependencies import SteamUser, require_steam_user
-from ..matches.canonical_repository import iter_canonical_matches
 from ..matches.match_web_projection import project_player_summary
+from ..matches.player_match_catalog import PlayerMatch, list_player_matches
+from ..matches.steam_imports import get_imported_matches
 from ..utils.performance_aggregator import build_performance_overview
+from ..utils.user_aggregates import EXPORTS_PATH
 
 router = APIRouter()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
 
-EXPORTS_PATH = Path(__file__).resolve().parents[2] / "data" / "exports"
+
+async def _viewer_matches(user: SteamUser) -> tuple[PlayerMatch, ...]:
+    imported_ids = await get_imported_matches(user.steam_id)
+    return await asyncio.to_thread(list_player_matches, user.steam_id, EXPORTS_PATH, imported_ids)
 
 
-def _build_player_index() -> list[dict]:
-    """Scan all match exports and build a deduplicated player name→steam_id index."""
+def _build_player_index(matches: tuple[PlayerMatch, ...]) -> list[dict]:
+    """Index the people who played in this viewer's imported matches."""
     seen: dict[str, dict] = {}
 
-    if not EXPORTS_PATH.exists():
-        return []
-
-    for match_export in iter_canonical_matches(EXPORTS_PATH):
-        data = project_player_summary(match_export)
+    for match in matches:
+        data = project_player_summary(match.export)
         players = data.get("players", [])
         for player in players:
             sid = str(player.get("steam_id", ""))
@@ -38,9 +40,9 @@ def _build_player_index() -> list[dict]:
             if sid not in seen:
                 seen[sid] = {"steam_id": sid, "name": name, "matches": 0}
             seen[sid]["matches"] += 1
-            seen[sid]["name"] = name  # keep latest name
 
     return sorted(seen.values(), key=lambda p: p["matches"], reverse=True)
+
 
 @router.get("/steam/performance-overview")
 async def get_performance_overview(
@@ -50,7 +52,10 @@ async def get_performance_overview(
     user: SteamUser = Depends(require_steam_user),
 ):
     """Devuelve el perfil completo y agregado de rendimiento del jugador."""
-    return build_performance_overview(user.steam_id, map_name=map_name, limit=limit)
+    imported_ids = await get_imported_matches(user.steam_id)
+    return await asyncio.to_thread(
+        build_performance_overview, user.steam_id, imported_ids, map_name=map_name, limit=limit,
+    )
 
 
 @router.get("/steam/performance-stats")
@@ -94,10 +99,10 @@ async def get_performance_stats(
 @router.get("/steam/player-search")
 async def player_search(
     q: str = Query("", min_length=0, max_length=100),
-    _user: SteamUser = Depends(require_steam_user),
+    user: SteamUser = Depends(require_steam_user),
 ):
-    """Search players by name across all match exports."""
-    index = _build_player_index()
+    """Search players by name within the authenticated user's matches."""
+    index = await asyncio.to_thread(_build_player_index, await _viewer_matches(user))
 
     if not q.strip():
         return {"players": index[:30]}
@@ -112,14 +117,18 @@ async def get_player_stats(
     steam_id: str,
     map_name: str | None = Query(default=None, max_length=64),
     limit: int | None = Query(default=None, ge=1, le=200),
-    _user: SteamUser = Depends(require_steam_user),
+    user: SteamUser = Depends(require_steam_user),
 ):
-    """Return the performance overview for any player by steam_id."""
+    """Compare a player's performance in the authenticated user's matches."""
     import re
     if not re.match(r"^7656\d{13}$", steam_id):
         return {"error": "Invalid steam_id format"}
 
-    data = build_performance_overview(steam_id, map_name=map_name, limit=limit)
+    viewer_matches = await _viewer_matches(user)
+    shared_ids = frozenset(match.match_id for match in viewer_matches)
+    data = await asyncio.to_thread(
+        build_performance_overview, steam_id, shared_ids, map_name=map_name, limit=limit,
+    )
     overview = data.get("overview", {})
 
     if not overview.get("total_matches"):

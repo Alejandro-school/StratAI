@@ -126,7 +126,6 @@ SESSION_COOKIE_HTTPONLY = True
 REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379")
 NODE_SERVICE_URL = os.getenv("NODE_SERVICE_URL", "http://localhost:4000")
 PIPELINE_NAMESPACE = os.getenv("PIPELINE_NAMESPACE", "stratai:v2")
-PIPELINE_V2_ENABLED = os.getenv("PIPELINE_V2_ENABLED", "true").lower() == "true"
 
 # =============================================================================
 # RATE LIMITING

@@ -12,20 +12,10 @@
 const crypto = require('crypto');
 const config = require('../services/config');
 const { ensureRedis, redisClient } = require('../services/redisClient');
-
-const STEAM_ID_REGEX = /^\d{17}$/;
+const { isValidSteamId } = require('../services/steamId');
 
 const HMAC_MAX_AGE_SECONDS = 30; // Reject requests older than 30 seconds
 const SIGNATURE_VERSION = 'v1';
-
-/**
- * Validates a Steam ID format (17-digit number).
- * @param {string} steamId
- * @returns {boolean}
- */
-function isValidSteamId(steamId) {
-  return typeof steamId === 'string' && STEAM_ID_REGEX.test(steamId);
-}
 
 /**
  * Express middleware to add security headers to all responses.

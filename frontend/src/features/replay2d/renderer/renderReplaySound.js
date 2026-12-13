@@ -13,6 +13,14 @@ export function drawSoundReviewMarkers(context,markers,config,viewport,{hasLevel
     context.globalAlpha=otherLevel?0.65:1;
     context.strokeStyle=marker.side==='CT'?'#69c7ff':'#ffbe55';
     context.lineWidth=2;
+    if(['native_player_at_admitted_sound_tick','native_sound_origin_under_calculated_reception'].includes(marker.position_basis)) {
+      const located=marker.position_basis==='native_player_at_admitted_sound_tick';
+      context.strokeStyle=located?context.strokeStyle:'#f6a6cf';
+      context.fillStyle=context.strokeStyle;
+      context.setLineDash([]);context.beginPath();context.arc(p.x,p.y,5,0,2*Math.PI);
+      if(located)context.fill();
+      context.stroke();context.restore();continue;
+    }
     context.setLineDash([3,3]);
     context.beginPath();
     context.arc(p.x,p.y,9,0,2*Math.PI);

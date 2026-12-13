@@ -1,6 +1,21 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { effectiveSettings } = require('../../../scripts/check-demo-services.cjs');
+const net = require('node:net');
+const { once } = require('node:events');
+const { checkFrontendPort, effectiveSettings } = require('../../../scripts/check-demo-services.cjs');
+
+test('startup detects a second Vite listener and releases a free port for Vite', async () => {
+  const listener = net.createServer().listen(0, '0.0.0.0');
+  await once(listener, 'listening');
+  const { port } = listener.address();
+  try {
+    await assert.rejects(checkFrontendPort(port), /ya está en uso/);
+  } finally {
+    await new Promise(resolve => listener.close(resolve));
+  }
+  await checkFrontendPort(port);
+  await checkFrontendPort(port);
+});
 
 test('startup checks recognize the same Redis instance behind localhost aliases', () => {
   assert.deepEqual(effectiveSettings({ REDIS_URL: 'redis://localhost:6379' }), effectiveSettings({ REDIS_URL: 'redis://127.0.0.1:6379/0' }));

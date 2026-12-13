@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-li
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import NavigationFrame from './NavigationFrame';
-import useCoachChat from '../../hooks/useCoachChat';
+import useCoachChat from '../../features/coach/hooks/useCoachChat';
 import { makeReviewNote, reviewStorageKey, saveReviewNotes } from '../../features/replay2d/domain/coachReviewNotes';
 
 vi.mock('../../auth/useAuth', () => ({

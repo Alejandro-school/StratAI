@@ -48,6 +48,12 @@ sincronizaciones y fallos transitorios. Un rechazo explícito de Steam exige ren
 los códigos. Cambiarlos elimina la validación anterior. El dashboard y el historial
 se actualizan al terminar las demos, incluso tras reconectar el stream de progreso.
 
+El historial personal parte de las importaciones que el pipeline ha completado con
+los códigos de esa cuenta. También comprueba que su SteamID figure en la partida.
+Las demos de FACEIT que sólo están en la carpeta de exportaciones quedan fuera
+del historial, las estadísticas y los replays personales. Dos cuentas que
+importan la misma partida de Steam pueden verla si ambas participaron.
+
 FastAPI, Node y Go deben compartir `REDIS_URL`, `PIPELINE_NAMESPACE`,
 `INTERNAL_SERVICE_SECRET` y `CREDENTIAL_ENCRYPTION_KEY`. Go acepta URLs Redis con
 usuario, contraseña, base de datos y TLS; `REDIS_ADDR` sólo es una alternativa
@@ -103,12 +109,9 @@ Para lógica nueva, evita ampliar `utils/`: crea un módulo con el nombre del do
 
 ## Preparación y ejecución
 
-Desde la raíz del repositorio:
+Prepara el entorno desde la [guía principal](../README.md#preparación-local), que fija las versiones y la instalación de dependencias Python con verificación de hashes. Con el entorno y la configuración preparados, puedes iniciar sólo la API desde la raíz:
 
 ```powershell
-python -m venv backend/venv
-backend\venv\Scripts\python.exe -m pip install -r backend/requirements-dev.txt
-Copy-Item backend/.env.example backend/.env
 npm run backend
 ```
 

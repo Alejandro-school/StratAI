@@ -6,9 +6,11 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"cs2-demo-service/models"
+	"cs2-demo-service/pkg/sound"
 )
 
 func TestCanonicalReplayCombatReferencesDropsAnonymousPlayers(t *testing.T) {
@@ -67,9 +69,22 @@ func TestCanonicalReplayUsesVersionedSchemas(t *testing.T) {
 	}
 	replay := &models.ReplayData{
 		Metadata: models.ReplayMetadata{SchemaVersion: 5, MatchID: "replay-version"},
-		Rounds:   []models.ReplayRound{{Round: 1, StartTick: 10, EndTick: 20}},
+		Rounds: []models.ReplayRound{{
+			Round: 1, StartTick: 10, EndTick: 20,
+			CalculatedVision: &models.ReplayCalculatedVision{SchemaID: "stratai.calculated_vision@2", Samples: []models.ReplayVisionSample{
+				{Tick: 12, AvailabilityTick: 12, Contacts: []models.ReplayCalculatedContact{{ObserverID: 1, SubjectID: 2}}},
+			}},
+			UtilityVision: &models.ReplayUtilityVision{SchemaID: "stratai.calculated_utility_vision@1", Observations: []models.ReplayUtilityObservation{
+				{ID: "utility-1", Tick: 14, AvailabilityTick: 14, ObserverID: 1, ObserverSide: "T", Kind: "projectile"},
+			}},
+			SoundInformation: &sound.Information{SchemaID: sound.InformationSchema,
+				Emissions:    []sound.Emission{{ID: "sound-1", Candidate: sound.Candidate{Tick: 15}, AvailabilityTick: 15}},
+				Observations: []sound.Observation{{ID: "sound-observer-1", EmissionID: "sound-1", ObserverID: 1, Tick: 15, AvailabilityTick: 16}},
+			},
+		}},
 	}
-	if err := exportCanonicalReplayPresentation(matchDir, "replay-version", replay, nil, nil); err != nil {
+	filtered := filterCanonicalReplayToRounds(replay, []models.CanonicalRound{{RoundNumber: 1, StartTick: &replay.Rounds[0].StartTick, EndTick: &replay.Rounds[0].EndTick}})
+	if err := exportCanonicalReplayPresentation(matchDir, "replay-version", filtered, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -102,6 +117,12 @@ func TestCanonicalReplayUsesVersionedSchemas(t *testing.T) {
 	}
 	if round.SchemaID != "stratai.replay_round@5" {
 		t.Fatalf("unexpected replay round contract: %+v", round)
+	}
+	source := replay.Rounds[0]
+	if !reflect.DeepEqual(round.Round.CalculatedVision, source.CalculatedVision) ||
+		!reflect.DeepEqual(round.Round.UtilityVision, source.UtilityVision) ||
+		!reflect.DeepEqual(round.Round.SoundInformation, source.SoundInformation) {
+		t.Fatal("canonical filtering and gzip publication must preserve dated player-context observations")
 	}
 }
 

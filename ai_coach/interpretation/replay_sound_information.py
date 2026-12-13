@@ -1,11 +1,12 @@
 """Validate the dated geometric sound estimate, independently of JS memory.
 
-Native points remain in the producer audit. This boundary checks the catalog,
-range and team contract; it cannot authenticate those hidden points itself.
+Legacy points remain in the producer audit. The opt-in position contract also
+checks geometry and emission consistency; native authenticity needs a smoke.
 """
 from copy import deepcopy
 import hashlib
 import json
+import math
 from pathlib import Path
 import re
 
@@ -20,10 +21,39 @@ CATALOG_SHA256 = hashlib.sha256(_RAW).hexdigest()
 PROFILES = {p['hash']: p for p in CATALOG['events']}
 SOURCES = ('net.CMsgSosStartSoundEvent', 'net.CCSUsrMsg_WeaponSound', 'net.CMsgTEFireBullets')
 PERCEPTION = {k:'unknown' for k in ('listening','identity','enemy_count','exact_position','current_enemy_position','masking')}
+POSITION_MODEL = 'native_sound_origin_under_calculated_reception'
+LOCALIZATION_MODEL = 'native_player_at_admitted_actor_sound@1'
+ACTOR_POLICY = json.loads((Path(__file__).resolve().parents[1] / 'contracts/replay_actor_sound_policy.json').read_text(encoding='utf-8'))
+
+
+def checked_emitter_location(row, profile):
+    """Validate the published attribution boundary; native binding needs the smoke."""
+    location = row['emitter_location']
+    families = ACTOR_POLICY['source_families'].get(row['source']['native_source'])
+    require(families is None or profile['family'] in families, 'sound source family differs')
+    require(isinstance(location,dict), 'sound emitter location differs')
+    if location.get('status')=='unavailable':
+        require(set(location)=={'status','reason'} and location['reason'] in
+            ('not_actor_attached_source','native_actor_unavailable'), 'sound emitter abstention differs')
+        return
+    require(set(location)=={'status','contact_id','position','basis','emission_position_source'}
+        and location['status']=='located' and isinstance(location['contact_id'],str)
+        and re.fullmatch(r'audible-contact:[1-9]\d*',location['contact_id'])
+        and row['source_side'] in ('T','CT') and location['basis']=='native_player_at_admitted_sound_tick'
+        and ACTOR_POLICY['catalog_sha256']==CATALOG_SHA256
+        and location['emission_position_source'] in ACTOR_POLICY['position_sources'].get(row['source']['native_source'],[])
+        and profile['event'] not in ACTOR_POLICY['excluded_events']
+        and (profile['family'] in ACTOR_POLICY['actor_families'] or profile['event'] in ACTOR_POLICY['actor_events']),
+        'sound emitter attribution differs')
+    point = location['position']
+    require(isinstance(point,dict) and set(point)=={'x','y','z'} and all(finite(point[a]) for a in ('x','y','z')),
+        'sound emitter point differs')
 
 
 def cell(row):
-    return row['kind'], row['source_side'], tuple(c['id'] for c in row['region']['candidates'])
+    key = row['kind'], row['source_side'], tuple(c['id'] for c in row['region']['candidates'])
+    location = row.get('emitter_location',{})
+    return key + (location['contact_id'],) if location.get('status')=='located' else key
 
 
 def latest(rows):
@@ -33,12 +63,25 @@ def latest(rows):
     return sorted((r['id'] for r in result.values()), key=natural)
 
 
+def emission_fingerprint(row):
+    """An emission is fixed even when different listeners receive it."""
+    return (row['source_position'], row['observation_tick'], row['availability_tick'],
+            row['kind'], row['profile_hash'], row['source_side'], row['source']['native_source'],row.get('emitter_location'))
+
+
 def checked_sound_information(view, previous):
     value = view.get('sound_information')
+    knowledge = view.get('schema_id') == 'stratai.team_replay_projection@13'
+    positions = knowledge or view.get('schema_id') == 'stratai.team_replay_projection@12'
+    extra_keys = {'position_model'} if positions else set()
+    if knowledge:
+        extra_keys.add('localization_model')
     require(isinstance(value, dict) and set(value) == {'schema_id','side','round_start_tick','source_status',
         'catalog_id','catalog_sha256','communication_model','reception_status','geometry_model','build_compatibility',
-        'perception','observations','by_player'}, 'sound information fields differ')
-    require(value['schema_id']=='stratai.replay_sound_information@1' and value['side']==view['side']
+        'perception','observations','by_player'} | extra_keys, 'sound information fields differ')
+    require(value['schema_id']==('stratai.replay_sound_information@3' if knowledge else 'stratai.replay_sound_information@2' if positions else 'stratai.replay_sound_information@1')
+        and (not knowledge or value['localization_model']==LOCALIZATION_MODEL)
+        and (not positions or value['position_model']==POSITION_MODEL) and value['side']==view['side']
         and value['round_start_tick']==view['information']['round_start_tick']
         and value['catalog_id']==CATALOG['catalog_id'] and value['catalog_sha256']==CATALOG_SHA256
         and value['source_status'] in ('estimated_source_supplied','unavailable')
@@ -49,13 +92,17 @@ def checked_sound_information(view, previous):
     known = {p['player_id']:p for p in view['information']['known_team_players']}
     own = {str(p['steam_id']):p for p in view['frame']['players'] if p['team']==view['side']}
     rows, refs = value['observations'], {}
+    emissions = {r['source']['emission_reference']: emission_fingerprint(r)
+                 for r in previous.get('observations', [])} if positions else {}
     require(isinstance(rows,list) and (value['source_status']!='unavailable' or not rows), 'unavailable sound source has signals')
     require(rows==sorted(rows,key=lambda r:(r['observation_tick'],natural(r['id']))), 'sound observations unordered')
     regions = {r['id']:r['label'] for r in load_reference()['regions']}
     for row in rows:
         require(isinstance(row,dict) and set(row)=={'id','observer_id','kind','profile_hash','source_side','side_status',
             'region','observation_tick','availability_tick','status','distance_3d_units','radius_units','radius_basis',
-            'source','recipient_basis','recipients'}, 'sound observation fields differ')
+            'source','recipient_basis','recipients'} | ({'source_position','receiver_position'} if positions else set())
+            | ({'emitter_location'} if knowledge else set()),
+            'sound observation fields differ')
         when, who = row['observation_tick'], row['observer_id']
         require(type(when) is int and value['round_start_tick']<=when<=view['tick'] and row['availability_tick']==when
             and who in known and known[who]['observation_tick']<=when, 'future or foreign sound observer')
@@ -68,12 +115,28 @@ def checked_sound_information(view, previous):
         require(p and p['usable'] and not p['local_only'] and not p['silent'] and p['broadcast'] and row['kind']==p['family']
             and row['radius_units']==p['radius_units'] and row['radius_basis']==p['radius_basis']
             and finite(row['distance_3d_units']) and 0<=row['distance_3d_units']<p['radius_units'], 'sound profile or range differs')
+        if positions:
+            for key in ('source_position', 'receiver_position'):
+                point = row[key]
+                require(isinstance(point, dict) and set(point)=={'x','y','z'}
+                    and all(finite(point[axis]) for axis in ('x','y','z')), 'sound point differs')
+            distance = math.dist(tuple(row['source_position'][a] for a in ('x','y','z')),
+                tuple(row['receiver_position'][a] for a in ('x','y','z')))
+            require(abs(distance-row['distance_3d_units'])<=1e-7, 'sound point distance differs')
         source = row['source']
         require(isinstance(source,dict) and set(source)=={'kind','reference','emission_reference','native_source','catalog_id','catalog_sha256'}
             and source['kind']=='go_calculated_sound' and source['reference']==row['id']
             and isinstance(source['emission_reference'],str) and re.fullmatch(r'sound-emission:\d+',source['emission_reference'])
             and source['native_source'] in SOURCES and source['catalog_id']==CATALOG['catalog_id']
             and source['catalog_sha256']==CATALOG_SHA256, 'sound source differs')
+        if positions:
+            if knowledge:
+                checked_emitter_location(row,p)
+            fingerprint = emission_fingerprint(row)
+            reference = source['emission_reference']
+            require(reference not in emissions or emissions[reference]==fingerprint,
+                    'sound emission changed across receivers or samples')
+            emissions[reference] = fingerprint
         region = row['region']
         require(isinstance(region,dict) and set(region)=={'status','reference_id','candidates','build_compatibility'}
             and region['status']=='compatible_region_estimate' and region['reference_id']==view['place_reference_id']

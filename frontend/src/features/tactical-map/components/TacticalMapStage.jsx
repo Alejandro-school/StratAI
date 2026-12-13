@@ -1,14 +1,14 @@
 import React, { lazy, Suspense } from 'react';
 import { AlertCircle, LoaderCircle } from 'lucide-react';
 import ErrorBoundary from '../../../components/ErrorBoundary';
-import FlowLinesOverlay from '../../../components/TacticalMap/FlowLinesOverlay';
-import HeatmapCanvas from '../../../components/TacticalMap/HeatmapCanvas';
-import MapZoomControls, { ZoomableMapContainer } from '../../../components/TacticalMap/MapZoomControls';
-import TacticalSignalLayer from '../../../components/TacticalMap/TacticalSignalLayer';
+import FlowLinesOverlay from './FlowLinesOverlay';
+import HeatmapCanvas from './HeatmapCanvas';
+import MapZoomControls, { ZoomableMapContainer } from './MapZoomControls';
+import TacticalSignalLayer from './TacticalSignalLayer';
 import TacticalDuelLayer from './TacticalDuelLayer';
 
 const GrenadeOverlay = lazy(() => (
-  import('../../../components/TacticalMap/GrenadeMapTab').then((module) => ({
+  import('./GrenadeMapTab').then((module) => ({
     default: module.GrenadeOverlay,
   }))
 ));

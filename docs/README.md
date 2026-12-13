@@ -1,45 +1,50 @@
 # Documentación de StratAI
 
-Empieza por la [guía de incorporación](getting-started.md) si eres nuevo, o por el [README principal](../README.md) para instalar y arrancar. Este índice separa fuentes canónicas, diseño, contratos, operación y evidencia.
+Este es el punto de entrada a la documentación. Para instalar y arrancar, usa el [README principal](../README.md); para incorporarte al trabajo, la [guía de incorporación](getting-started.md).
 
-## Fuentes canónicas
+## Qué leer y en qué orden
 
-| Necesidad | Documento |
+| Pregunta | Documento |
 |---|---|
-| Promesa, alcance y límites del producto | [Definición de producto](AI_COACH_PRODUCT_DEFINITION.md) |
-| Estado, orden, dependencias y siguiente acción | [Plan de implementación](AI_COACH_IMPLEMENTATION_PLAN.md) |
-| Capacidades, datos y causalidad | [Contrato humano](AI_COACH_CAPABILITY_AND_DATA_CONTRACT.md) |
-| IDs, campos y referencias para software | [Catálogo máquina](../ai_coach/contracts/capability_catalog.json) |
-| Interpretar los bundles publicados | [Contrato canónico 3.8](canonical-export-schema-v3.8.md) |
-| Preparar el siguiente trabajo indicado por el plan | [Prompts](prompts/) |
+| ¿Qué producto queremos construir y qué debe cumplir? | [Definición del producto](AI_COACH_PRODUCT_DEFINITION.md) |
+| ¿Qué existe, qué falta y cuál es el siguiente trabajo? | [Plan de implementación](AI_COACH_IMPLEMENTATION_PLAN.md) |
+| ¿Cómo preparar, implementar, comprobar y cerrar ese trabajo? | [Procedimiento de desarrollo y validación](operations/ai-coach-development-workflow.md) |
+| ¿Qué datos y límites debe respetar? | [Contrato de capacidades y datos](AI_COACH_CAPABILITY_AND_DATA_CONTRACT.md) |
+| ¿Cómo se reparten hechos, especialistas y coordinador? | [Arquitectura del coach](ai-coach/AI_COACH_MODEL_ARCHITECTURE.md) |
+| ¿Dónde está cada parte del código? | [Mapa del repositorio](repository-structure.md) |
 
-El plan es la única fuente de progreso y orden de ejecución. Los documentos de diseño, contratos candidatos e informes fechados no autorizan fases, entrenamiento, adquisición ni publicación. Consulta la [forma de trabajo por fase](AI_COACH_IMPLEMENTATION_PLAN.md#forma-de-trabajo-por-fase).
+El plan es la única fuente de estado, prioridades y siguiente acción. La arquitectura describe el diseño; una capacidad descrita no se considera implementada. El procedimiento explica cómo trabajar y conserva la [revisión experta por fase](AI_COACH_IMPLEMENTATION_PLAN.md#forma-de-trabajo-por-fase).
 
-## Explorar por tarea
+## Flujo para retomar el proyecto
 
-| Sección | Qué encontrarás |
+| Qué necesitas | Dónde encontrarlo |
 |---|---|
-| [Incorporación](getting-started.md) | Primera lectura, entorno y primer cambio |
-| [Estructura del repositorio](repository-structure.md) | Responsabilidades y ubicación del código |
-| [Diseño del AI Coach](ai-coach/README.md) | Arquitectura, criterios, propuestas, revisión y evaluación |
-| [Contratos](contracts/README.md) | Índices de contexto, economía y apoyo |
-| [Operación](operations/README.md) | Validación, publicación, rollback y corpus golden |
-| [Referencias](references/README.md) | Material técnico y mapa de documentos trasladados |
-| [Entregables](../outputs/README.md) | Cómo consultar workbooks, revisiones y resultados fechados |
+| Entender qué debería recibir un jugador al abrir su replay | [Definición validada del producto](AI_COACH_PRODUCT_DEFINITION.md#1-decisión-de-producto) |
+| Saber qué preparar y qué decisión tomaremos con ese material | [Primera entrega para revisión experta](AI_COACH_IMPLEMENTATION_PLAN.md#primera-entrega-para-revisión-experta) |
+| Preparar la revisión de una jugada nueva con el responsable de producto | [Ficha de alcance y criterios](operations/ai-coach-development-workflow.md#2-ficha-mínima-antes-de-implementar-o-experimentar) |
+| Consultar una prueba anterior de Mirage o una respuesta de Luna | [Archivo del coach](archive/ai-coach/README.md) y [entregables originales](../outputs/README.md) |
 
-## Historia y evidencia
+Para trabajar en el repositorio, consulta también [AGENTS.md](../AGENTS.md). Al preparar el banco de la primera entrega, registra la procedencia de las nuevas demos y separa las partidas de desarrollo de las que servirán para evaluar el coach. Las jugadas ya comentadas tienen exposición previa y se conservan con sus revisiones originales.
 
-- [Archivo del AI Coach](archive/ai-coach/README.md): informes fechados y propuestas anteriores.
-- [Evolución del parser](archive/parser-evolution/): contratos y auditorías anteriores.
-- [Evidencias máquina](evidence/): comandos, resultados, conteos y hashes de cada cierre.
-- [Limpieza del 04/10/2026](evidence/PROJECT_CLEANUP_2026-10-04.json): alcance y registro de la limpieza previa.
-- [Revisión de estructura del 05/10/2026](references/repository-review-2026-10-05.md): hallazgos, reorganización y límites de esta revisión.
-- [Revisión de skills del 06/10/2026](archive/skills-review-2026-10-06.md): selección aplicada, fuentes y recuperación del catálogo anterior.
+## Profundizar por responsabilidad
 
-Archivar o mover un documento no cierra una fase. Los registros históricos conservan su alcance original. Para resolver una ruta anterior, usa el [mapa de ubicaciones](references/document-locations.json).
+| Área | Entrada |
+|---|---|
+| Diseño, criterios aceptados y dependencias del coach | [Índice del AI Coach](ai-coach/README.md) |
+| Interfaces y datos por dominio | [Índice de contratos](contracts/README.md) |
+| Desarrollo, validación y configuración de servicios | [Operación](operations/README.md) |
+| Formatos y localización de rutas antiguas | [Referencias técnicas](references/README.md) |
+| Decisiones, propuestas e informes anteriores | [Archivo documental](archive/README.md) |
+| Recibos de ejecuciones | [Evidencias máquina](evidence/) |
+| Revisiones originales y entregables históricos | [Guía de outputs](../outputs/README.md) |
 
-## Dónde guardar documentación nueva
+El [catálogo máquina](../ai_coach/contracts/capability_catalog.json) mantiene IDs y referencias para software. El [contrato canónico 3.8](canonical-export-schema-v3.8.md) describe los bundles publicados. Ambos se consultan desde el índice de contratos y conservan sus rutas.
 
-Mantén en la raíz las fuentes canónicas y las rutas estables consumidas por software. Guarda diseño y protocolos en `ai-coach/`, contratos del dominio en `contracts/`, guías operativas en `operations/`, referencias técnicas en `references/`, informes fechados en `archive/` y recibos máquina en `evidence/`. Cada directorio temático mantiene su índice.
+## Mantener el orden
 
-`prompts/` contiene únicamente el siguiente prompt ejecutable. El estado se actualiza en el plan, sin crear un segundo roadmap en un README o informe.
+- Una fuente para cada responsabilidad: producto, estado en el plan, contratos y procedimiento. Los índices enlazan; no copian el backlog.
+- Diseño y criterios reutilizables en `ai-coach/`; contratos en `contracts/`; procedimientos en `operations/`.
+- Propuestas sustituidas, instrumentos ya utilizados e informes fechados en `archive/`, con su alcance histórico explícito.
+- Recibos y entregables conservados en `evidence/` y `outputs/`; archivar una guía no borra sus datos ni cierra su fase.
+- Antes de mover una ruta, revisar consumidores y actualizar enlaces y el [mapa de traslados](references/document-locations.json). Las rutas consumidas por software se conservan.
+- Ejecutar `npm run check:docs` y revisar anclas y contenido afectados. El chequeo no cubre URLs externas ni copias históricas de outputs.

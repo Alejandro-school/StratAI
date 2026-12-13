@@ -2081,6 +2081,19 @@ def test_streamed_reference_validation_matches_eager_reference_validation() -> N
     assert streamed_errors == eager_errors
 
 
+def test_nested_lists_preserve_reference_checks_and_identity_privacy() -> None:
+    record = {"actions": [1, False, None, [
+        {"related_player_ids": ["unknown"]}, {"owner_player_id": "unknown", "steam_id": "1"}
+    ]]}
+    errors = []
+    validator.validate_record_references("fixture", record, {}, set(), set(), errors)
+    assert errors == [
+        "canonical/fixture: owner_player_id referencia un jugador desconocido",
+        "canonical/fixture: related_player_ids contiene jugadores desconocidos",
+    ]
+    assert validator.nested_prohibited_keys(record, {"steam_id", "name"}) == {"steam_id"}
+
+
 def test_public_validator_caps_retained_errors_and_reports_omissions(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -3564,6 +3577,165 @@ def test_replay_objective_markers_reject_missing_and_post_resolution_events() ->
 
     assert any("faltan markers del ledger" in error for error in errors)
     assert any("markers extra o post-resolucion" in error for error in errors)
+
+
+def modern_objective_markers(ledger=None):
+    if ledger is None:
+        ledger = build_payloads()["events/objective_events.jsonl"][2]
+    markers = []
+    for sequence, event in enumerate(ledger, start=1):
+        tick, kind = event["tick"], event["event_type"]
+        event_id = f"objective-r001-t{tick:09d}-{kind.removeprefix('bomb_')}-{sequence:06d}"
+        marker = {
+            "id": event_id, "source_event_ids": [event_id], "tick": tick,
+            "type": kind, "objective_sequence": sequence, "availability_tick": tick,
+            "source": "demoinfocs_native_snapshot" if event["source"] == "game_state_snapshot" else event["source"],
+            "state_after": event["state_after"], "objective_phase": event["phase_after"],
+            "position_status": "unavailable", "position_source": "actor_event_not_object_position",
+            "x": 0, "y": 0, "z": 0,
+        }
+        if event["actor_player_id"]:
+            marker.update(player_id=event["actor_player_id"].split(":")[1], player_team=event["actor_side"].upper())
+        if event["site"]:
+            marker["site"] = event["site"]
+        markers.append(marker)
+    return ledger, [{"round": {"round": 1, "events": markers, "frames": [
+        {"bomb": {"schema_id": "stratai.replay_objective@2"}}
+    ]}}]
+
+
+def native_abort_fixture():
+    payloads = build_payloads()
+    events = payloads["events/objective_events.jsonl"][2]
+    events[-2]["bomb_entity_id"] = None
+    events[-1].update(
+        event_type="bomb_defuse_abort", source="game_state_snapshot",
+        position=None, position_status="unavailable", attempt_outcome="aborted",
+        state_after="planted", phase_after="planted",
+    )
+    _, replay = modern_objective_markers(events)
+    return payloads["core/rounds.json"][2]["rounds"][0], events, replay
+
+
+def native_abort_errors(round_record, events, replay):
+    errors = []
+    for index, event in enumerate(events):
+        validator.validate_objective_event_fields(
+            event, index, {1: round_record}, {1: {PLAYER_ONE: "t", PLAYER_TWO: "ct"}}, MATCH_ID, errors
+        )
+    validator.validate_objective_event_order(events, errors)
+    validator.validate_objective_state_machine(1, events, 64.0, errors)
+    validator.validate_replay_objective_markers(events, replay, errors)
+    return errors
+
+
+def test_native_abort_requires_linked_ct_attempt_and_native_tracker_marker() -> None:
+    round_record, events, replay = native_abort_fixture()
+    assert native_abort_errors(round_record, events, replay) == []
+    events[-2]["bomb_entity_id"] = events[-1]["bomb_entity_id"]
+    assert native_abort_errors(round_record, events, replay) == []
+
+
+@pytest.mark.parametrize(("which", "change", "error"), [
+    (-1, {"attempt_start_observed": False}, "inicio observado"),
+    (-1, {"actor_player_id": None, "actor_side": None}, "CT identificado"),
+    (-1, {"actor_player_id": "steam:999"}, "CT identificado"),
+    (-1, {"actor_player_id": PLAYER_ONE}, "CT identificado"),
+    (-1, {"has_defuse_kit": False}, "has_defuse_kit cambia"),
+    (-1, {"bomb_entity_id": None}, "entidad C4"),
+    (-1, {"bomb_entity_id": True}, "entidad C4"),
+    (-1, {"bomb_entity_id": 0}, "entidad C4"),
+    (-1, {"bomb_entity_id": 16383}, "entidad C4"),
+    (-2, {"bomb_entity_id": 99}, "bomb_entity_id del aborto"),
+    (-1, {"position_status": "observed", "position": {"x": 1, "y": 2, "z": 3}}, "posicion no disponible"),
+    (-1, {"site": "B"}, "site cambia"),
+    (-1, {"attempt_id": "123:objective-attempt:001:defuse:002"}, "intento defuse abierto"),
+    (-1, {"tick": 119}, "action_duration_ms no coincide"),
+    (-1, {"action_duration_ms": 157}, "action_duration_ms no coincide"),
+    (-2, {"source": "game_state_snapshot"}, "requiere source=demoinfocs_event"),
+    (-1, {"event_type": "bomb_defuse"}, "requiere source=demoinfocs_event"),
+])
+def test_native_abort_rejects_unverified_fields_or_attempts(which, change, error) -> None:
+    round_record, events, replay = native_abort_fixture()
+    events[which].update(change)
+    assert any(error in message for message in native_abort_errors(round_record, events, replay))
+
+
+def test_native_abort_rejects_missing_start_and_unavailable_replay_provenance() -> None:
+    round_record, events, replay = native_abort_fixture()
+    assert any("intento defuse abierto" in error for error in native_abort_errors(round_record, events[:-2] + events[-1:], replay))
+    for absent_replay in ([], [{"round": {"round": 1, "events": [], "frames": []}}]):
+        assert any("faltan markers del ledger" in error for error in native_abort_errors(round_record, events, absent_replay))
+    marker = replay[0]["round"]["events"][-1]
+    marker["source_event_ids"] = []
+    marker["source"] = "demoinfocs_event"
+    errors = native_abort_errors(round_record, events, replay)
+    assert any("referencia de tracker incorrecta" in error for error in errors)
+    assert any("marker extra o distinto" in error for error in errors)
+
+
+def test_modern_replay_projects_all_objective_events_without_callback_geometry() -> None:
+    ledger, replay = modern_objective_markers()
+    errors = []
+    validator.validate_replay_objective_markers(ledger, replay, errors)
+    assert errors == []
+
+
+@pytest.mark.parametrize("change", [
+    {"position_status": "observed"}, {"x": 39.0}, {"z": None},
+    {"position_source": "demoinfocs_native_snapshot"}, {"availability_tick": 999999},
+    {"objective_sequence": 998}, {"source_event_ids": []}, {"id": "another-source"},
+    {"player_team": "CT"}, {"player_id": "99"}, {"state_after": "resolved"},
+    {"objective_phase": "resolved"}, {"source": "demoinfocs_event"},
+])
+def test_modern_objective_marker_rejects_lost_provenance_or_false_geometry(change: dict) -> None:
+    ledger, replay = modern_objective_markers()
+    replay[0]["round"]["events"][0].update(change)
+    errors = []
+    validator.validate_replay_objective_markers(ledger, replay, errors)
+    assert errors
+
+
+def test_modern_objective_frames_require_all_tracker_markers_even_if_all_were_removed() -> None:
+    ledger, replay = modern_objective_markers()
+    replay[0]["round"]["events"].clear()
+    errors = []
+    validator.validate_replay_objective_markers(ledger, replay, errors)
+    assert any("faltan markers del ledger" in e for e in errors)
+
+
+def test_modern_objective_markers_keep_repeated_transitions_in_native_order() -> None:
+    ledger, replay = modern_objective_markers()
+    markers = replay[0]["round"]["events"]
+    repeated = dict(markers[0], objective_sequence=99)
+    repeated["id"] = repeated["id"].rsplit("-", 1)[0] + "-000099"
+    repeated["source_event_ids"] = [repeated["id"]]
+    markers.insert(1, repeated)
+    ledger.append(dict(ledger[0], sequence_in_tick=2))
+    errors = []
+    validator.validate_replay_objective_markers(ledger, replay, errors)
+    assert errors == []
+    markers[:2] = reversed(markers[:2])
+    validator.validate_replay_objective_markers(ledger, replay, errors)
+    assert any("orden o secuencia" in err for err in errors)
+
+
+def test_modern_objective_frame_requires_a_current_native_3d_observation() -> None:
+    bomb = {
+        "schema_id": "stratai.replay_objective@2", "observation_tick": 40,
+        "state": "dropped", "objective_phase": "preplant", "is_planted_now": False,
+        "was_planted_this_round": False, "x": 4, "y": 2, "z": 7,
+        "carrier_id": None, "defuser_id": None, "position_status": "observed",
+        "position_source": "demoinfocs_native_snapshot",
+    }
+    errors = []
+    validator.validate_replay_bomb_state(bomb, [], 1, 40, errors)
+    assert errors == []
+    for fields in ({"position_status": "unavailable"}, {"observation_tick": 39},
+                   {"z": None}, {"position_source": "demoinfocs_event"}):
+        errors = []
+        validator.validate_replay_bomb_state(bomb | fields, [], 1, 40, errors)
+        assert errors
 
 
 def test_replay_utility_marker_is_exact_projection_of_canonical_event(

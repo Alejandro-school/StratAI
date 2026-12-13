@@ -25,11 +25,19 @@ export function createReplayEventsProjector(round, side, contactPolicy = 'calcul
   function contactAt(id,tick) {
     const sample=latest(samples,tick);
     if(sample?.status !== 'calculated' || tick >= sample.tick+4 || !alive(id,tick))return null;
-    const contact=(sample.contacts || []).find(c => identity(c.subject_id) === id && c.subject_side !== side
+    const contacts=(sample.contacts || []).filter(c => identity(c.subject_id) === id && c.subject_side !== side
       && ['T','CT'].includes(c.subject_side) && c.observer_side === side
+      && ownAt(identity(c.observer_id),sample.tick)?.alive
       && ownAt(identity(c.observer_id),tick)?.alive && alive(identity(c.observer_id),tick)
-      && finite(c.x) && finite(c.y));
-    return contact ? {contact,sample} : null;
+      && finite(c.x) && finite(c.y)).sort((a,b) => {
+        const left=identity(a.observer_id),right=identity(b.observer_id);
+        return (left<right?-1:left>right?1:0) || a.x-b.x || a.y-b.y || (a.z??0)-(b.z??0);
+      });
+    // Every admitted witness belongs to the event. Source array order cannot
+    // decide whether the eventual individual reviewer observed the actor.
+    const witnesses=contacts.filter((c,index) => index===0
+      || identity(c.observer_id)!==identity(contacts[index-1].observer_id));
+    return witnesses.length ? {contact:witnesses[0],contacts:witnesses,sample} : null;
   }
   const raw = supported ? [...(round.event_context.events || [])].filter(e => finite(e.tick) && e.tick >= start
     && finite(e.availability_tick) && e.availability_tick >= e.tick && e.id && e.source).sort((a,b)=>a.tick-b.tick) : [];
@@ -37,6 +45,15 @@ export function createReplayEventsProjector(round, side, contactPolicy = 'calcul
   // seeking and playback from repeatedly traversing the full event ledger.
   const projected = raw.flatMap(e => {
     if (e.type === 'weapon_fire' && /knife|bayonet|grenade|flashbang|molotov|incendiary|decoy|^c4$/i.test(e.weapon || '')) return [];
+    if (e.type === 'player_flashed') {
+      const victim = identity(e.victim_id);
+      if (e.source !== 'player_flashed' || !Number.isInteger(e.tick) || !Number.isInteger(e.availability_tick)
+        || e.victim_team !== side || !ownAt(victim, e.tick)?.alive || !alive(victim, e.tick)) return [];
+      // Experiencing a flash reveals the effect, not its owner, origin or target.
+      return [{ id: e.id, type: e.type, tick: e.tick, availability_tick: e.availability_tick,
+        victim_id: victim, victim_team: side, knowledge: 'own_team_event', lane: 'utility',
+        label: 'Ceguera por flash', source: { kind: 'demo_atomic_event', reference: e.id, native_source: e.source } }];
+    }
     const actor=identity(e.actor_id),own=ownAt(actor,e.tick),seen=own ? null : contactAt(actor,e.tick);
     const victim=identity(e.victim_id),ownVictim=ownAt(victim,e.tick);
     const utilityEffect=['utility_start','utility_end'].includes(e.type);
@@ -51,8 +68,12 @@ export function createReplayEventsProjector(round, side, contactPolicy = 'calcul
       base.actor_id=actor;base.actor_team=own ? side : seen.contact.subject_side;
       if(e.type === 'weapon_fire' || e.type === 'player_hurt')if(e.weapon)base.weapon=e.weapon;
     }
-    if(seen)base.observation={observer_id:identity(seen.contact.observer_id),tick:seen.sample.tick,
-      source:{kind:'go_calculated_contact',reference:`round:${round.round}:contact:${seen.sample.tick}:${seen.contact.observer_id}:${actor}`}};
+    if(seen){
+      base.observations=seen.contacts.map(contact=>({observer_id:identity(contact.observer_id),tick:seen.sample.tick,
+        source:{kind:'go_calculated_contact',reference:`round:${round.round}:contact:${seen.sample.tick}:${contact.observer_id}:${actor}`}}));
+      // Compatible singular witness; individual consumers consult the full set.
+      base.observation=base.observations[0];
+    }
     if(e.type==='player_hurt'){
       base.victim_id=victim;base.victim_team=side;
       if(finite(e.damage)&&e.damage>=0)base.damage=e.damage;

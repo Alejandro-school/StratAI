@@ -1,6 +1,6 @@
 # Cierre documental — Diseño del primer piloto
 
-Fecha: 5 de septiembre de 2026. Alcance: ejecución del prompt del paso 2 y entrega del [diseño del piloto v1.0](../../ai-coach/AI_COACH_INITIAL_PILOT_DESIGN.md). El [plan canónico](../../AI_COACH_IMPLEMENTATION_PLAN.md) mantiene estado y siguiente acción. Este informe no acredita implementación ni validación humana del piloto.
+Fecha: 5 de septiembre de 2026. Alcance: ejecución del prompt del paso 2 y entrega del [diseño del piloto v1.0](AI_COACH_INITIAL_PILOT_DESIGN.md). El [plan canónico](../../AI_COACH_IMPLEMENTATION_PLAN.md) mantiene estado y siguiente acción. Este informe no acredita implementación ni validación humana del piloto.
 
 ## Resultado entregado
 
